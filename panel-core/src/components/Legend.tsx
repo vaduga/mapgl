@@ -72,6 +72,8 @@ export function Legend({ scene, edgeItems, showNodeGroups, annotationItem, class
     (listener) => scene.subscribe(listener),
     () => scene.revision
   );
+  if (!scene.ready) return null;
+
   const { visibility, render } = scene;
   const tagsByGroup = visibility.getTagLegendRows(render.features, true);
   const groups = showNodeGroups

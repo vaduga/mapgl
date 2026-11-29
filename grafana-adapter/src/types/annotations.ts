@@ -17,7 +17,7 @@ export const ALERTING_NUMS = {
   Normal: ALERT_MAP['111'],
 };
 
-export const ANNOTS_LABEL = 'annots & alerts query (built-in)';
+export const ANNOTS_LABEL = 'alerts query (built-in)';
 export interface GrafanaAnnotation {
   alertName: string;
   newState: string;

@@ -174,7 +174,7 @@ export const getStyles = () => ({
       lineHeight: 1,
       opacity: 0.7,
       '&:enabled:hover': { opacity: 1 },
-      '&:disabled': { visibility: 'hidden', cursor: 'default' },
+      '&:disabled': { background: 'transparent', opacity: 0.45, cursor: 'default' },
     },
   }),
   timeNcoords: css({

@@ -1,19 +1,20 @@
 # Changelog Mapgl
 
 ## 2.13.3
-- fix(ux): node cards don't flicker on hover; show default values in panel config
-- unify edge/tags/groups legends
+- unify edge/tag/node group legends
+- fix(ux): node cards don't flicker on hover; ELK rounded edge corners
+- cross-namespace carriers and ports support in panel core interfaces
 
 ## 2.13.2
 - node tag filtering, with per-group and shared legends
-- fix(ux): graph panning doesn't trigger Grafana drawer in Edit mode
+- fix(ux): graph panning doesn't trigger Grafana side drawer in Edit mode
 
 ## 2.13.1
 - multi-select in node groups legend filter. Edges are hidden when either endpoint's group is hidden
 - support for inter-namespace multi-hop edges via a per-node namespace array field
 - multiply alpha channel and data layer opacity for edge/arc color
 - fix: arc labels correct positioning
-- fix: rendering of large numbers of namespaces without hitting deck.gl's pickable layer limit 
+- fix: rendering of large numbers of namespaces  
 - node cards and edge labels on routed edges with flow animation
 - ELK autolayout option for a cross namespace flow.  
 Shout-out to [Emin Aktaş](https://github.com/eminaktas) for contributing!
