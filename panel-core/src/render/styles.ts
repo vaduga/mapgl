@@ -12,7 +12,6 @@ const backgroundSecondary = 'var(--theme-background-secondary, #f4f5f5)';
 const spacing = 'var(--theme-spacing-1, 8px)';
 const spacingHalf = 'var(--theme-spacing-0-5, 4px)';
 const spacingQuarter = 'var(--theme-spacing-0-25, 2px)';
-const spacingThreeEighths = 'var(--theme-spacing-0-375, 3px)';
 const spacingThreeQuarters = 'var(--theme-spacing-0-75, 6px)';
 const spacingTwo = 'var(--theme-spacing-2, 16px)';
 const buttonSize = 'var(--button-size, 28px)';
@@ -109,13 +108,13 @@ export const getStyles = () => ({
   legendStack: css({
     zIndex: dropdown,
     position: 'absolute',
-    bottom: 0,
+    bottom: spacingQuarter,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-start',
     pointerEvents: 'none',
   }),
-  tagLegend: css({
+  legendRow: css({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -125,69 +124,57 @@ export const getStyles = () => ({
     padding: spacingQuarter,
     pointerEvents: 'all',
     background: 'transparent',
-    '& button': {
+    '& .legend-entry': {
       display: 'inline-flex',
       alignItems: 'center',
-      gap: spacingQuarter,
+      gap: 'calc(' + spacingQuarter + ' * 1.3)',
       padding: spacingQuarter + ' ' + spacingThreeQuarters,
+      paddingLeft: spacingHalf,
       border: 0,
       borderRadius: 4,
       background: 'transparent',
       color: 'inherit',
       fontSize: 'var(--theme-font-size-small, 12px)',
-      cursor: 'pointer',
-      '&:not(.tag-legend-reset)::before': {
+      '&::before': {
         content: '""',
         width: 8,
         height: 8,
-        backgroundColor: 'var(--tag-icon-color, currentColor)',
+        backgroundColor: 'var(--legend-icon-color, currentColor)',
         opacity: 0.55,
         clipPath: 'polygon(0 50%, 50% 0, 100% 0, 100% 50%, 50% 100%)',
         maskImage: 'radial-gradient(circle at 75% 25%, transparent 0 0.75px, black 1px)',
       },
+      '&[data-circle="true"]::before': { borderRadius: '50%', clipPath: 'none', maskImage: 'none' },
+      '&[data-dash="true"]::before': {
+        width: 14,
+        height: 4,
+        flexBasis: 14,
+        borderRadius: 2,
+        opacity: 0.85,
+        clipPath: 'none',
+        maskImage: 'none',
+      },
       '&[aria-pressed="true"]': {
-        background: 'color-mix(in srgb, var(--tag-icon-color, currentColor) 16%, transparent)',
+        background: 'color-mix(in srgb, var(--legend-icon-color, currentColor) 16%, transparent)',
         '&::before': { opacity: 1 },
       },
     },
-    '& .tag-legend-reset': {
-      padding: spacingQuarter,
-      fontSize: 8,
+    '& button': { cursor: 'pointer' },
+    '& .legend-reset': {
+      display: 'inline-grid',
+      placeItems: 'center',
+      width: spacingTwo,
+      height: spacingTwo,
+      padding: 0,
+      border: 0,
+      borderRadius: '50%',
+      background: 'color-mix(in srgb, currentColor 8%, transparent)',
+      color: 'inherit',
+      fontSize: 10,
       lineHeight: 1,
-      '&:disabled': { opacity: 0.45, cursor: 'default' },
-    },
-  }),
-  edgeLegend: css({
-    pointerEvents: 'all',
-    background: backgroundSecondary,
-  }),
-  nodesLegend: css({
-    paddingBottom: spacingHalf,
-    pointerEvents: 'all',
-    background: backgroundSecondary,
-  }),
-  compactLegend: css({
-    '& > div': {
-      padding: spacingQuarter + ' ' + spacingThreeEighths,
-      gap: spacingQuarter + ' ' + spacingThreeQuarters,
-    },
-    '& ul': {
-      display: 'flex',
-      alignItems: 'center',
-      gap: spacingQuarter,
-    },
-    '& li > span': {
-      paddingRight: spacingHalf,
-      fontSize: 'calc(var(--theme-font-size-small, 12px) * 1)',
-      lineHeight: 1.1,
-    },
-    '& button': {
-      fontSize: 'inherit',
-      lineHeight: 1.1,
-    },
-    '& svg': {
-      width: 'var(--theme-spacing-1-5, 12px)',
-      height: 'var(--theme-spacing-1-5, 12px)',
+      opacity: 0.7,
+      '&:enabled:hover': { opacity: 1 },
+      '&:disabled': { visibility: 'hidden', cursor: 'default' },
     },
   }),
   timeNcoords: css({

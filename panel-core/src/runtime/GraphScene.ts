@@ -310,6 +310,12 @@ export class GraphScene {
     this.invalidatePresentation();
   }
 
+  resetGroups(): void {
+    if (!this._visibility.selectedGroups.size) return;
+    this._visibility.resetGroups();
+    this.invalidatePresentation();
+  }
+
   toggleTag(group: TagLegendGroup, tag: string, axis = 0): void {
     if (!this._visibility.getTagLegendRows(this.current.features, true).get(group)?.get(axis)?.has(tag)) {
       return;

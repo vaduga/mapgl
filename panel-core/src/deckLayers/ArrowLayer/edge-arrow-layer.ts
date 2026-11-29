@@ -141,7 +141,6 @@ export const EdgeArrowLayer = (props) => {
     isLogic,
     usesRendererNamespaceFiltering = false,
     getVisLayers,
-    getGroupsLegend,
     autoHighlight,
     highlightColor,
     onHover,

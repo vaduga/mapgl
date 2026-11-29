@@ -1,13 +1,8 @@
-import { createGroupLegend as createCoreGroupLegend } from '@vaduga/mapgl-core/store';
-import type { Graph } from '@vaduga/mapgl-core/graph/main';
-import type { Rule } from '@vaduga/mapgl-core/style';
-import { ALERTING_STATES, ANNOTS_LABEL } from '../types/annotations';
+import type { LegendItem } from '@vaduga/mapgl-core/components';
 import { DataHoverEvent, type EventBus, type GrafanaTheme2, type PanelData } from '@grafana/data';
-import type { VizLegendItem } from '@grafana/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { throttleTime } from 'rxjs';
 import type { GrafanaRuntimeSubscriptions } from '../runtime/subscriptions';
-import { ThresholdEdgeChangeEvent } from '../utils/bus.events';
 
 interface EdgeThresholdStep {
   color: string;
@@ -18,12 +13,10 @@ interface MapglFieldConfig {
   defaults: { thresholds?: { steps?: EdgeThresholdStep[] } };
 }
 
-function edgeLegendItems(steps: EdgeThresholdStep[] | undefined, theme: GrafanaTheme2): VizLegendItem[] {
+function edgeLegendItems(steps: EdgeThresholdStep[] | undefined, theme: GrafanaTheme2): LegendItem[] {
   return (steps ?? []).map((step) => ({
     color: theme.visualization.getColorByName(step.color),
     label: [null, undefined, -Infinity].includes(step.value) ? '-Inf' : String(step.value),
-    yAxis: 1,
-    disabled: false,
   }));
 }
 
@@ -51,13 +44,11 @@ export function useEventState({
     () => edgeLegendItems(fieldConfig.defaults.thresholds?.steps, theme),
     [fieldConfig.defaults.thresholds?.steps, theme]
   );
-  const [eventLegend, setEventLegend] = useState<VizLegendItem[] | null>(null);
-
   useEffect(
     () =>
       subscriptions.bindPanel({
-        id: 'grafana.hover-time-and-edge-thresholds',
-        keys: [eventBus, theme],
+        id: 'grafana.hover-time',
+        keys: [eventBus],
         start: (signal) => {
           const hoverSub = eventBus
             .getStream(DataHoverEvent)
@@ -68,48 +59,11 @@ export function useEventState({
                 setHoverTime({ data: latestData.current, time: nextTime });
               }
             });
-          const thresholdSub = eventBus.subscribe(ThresholdEdgeChangeEvent, (event) => {
-            const thresholds = (event.payload as unknown as { thresholds?: EdgeThresholdStep[] })?.thresholds;
-            if (!signal.aborted && thresholds) {
-              setEventLegend(edgeLegendItems(thresholds, theme));
-            }
-          });
-
-          return () => {
-            hoverSub.unsubscribe();
-            thresholdSub.unsubscribe();
-          };
+          return () => hoverSub.unsubscribe();
         },
       }),
-    [subscriptions, eventBus, theme]
+    [subscriptions, eventBus]
   );
 
-  return { time, edgeLegend: eventLegend ?? configuredLegend };
-}
-
-export function createGroupLegend(
-  graph: Graph,
-  groups: readonly Rule[],
-  activeGroups: Uint8Array,
-  hasLayers: boolean,
-  hasAnnotations: boolean,
-  annotationsVisible: boolean
-): VizLegendItem[] {
-  if (!hasLayers) {
-    return [];
-  }
-  const entries: VizLegendItem[] = createCoreGroupLegend(graph, groups, activeGroups).map((entry) => ({
-    ...entry,
-    yAxis: 1,
-  }));
-  if (hasAnnotations) {
-    entries.push({
-      color: ALERTING_STATES.Alerting,
-      label: ANNOTS_LABEL,
-      yAxis: 1,
-      disabled: !annotationsVisible,
-      data: { rawLabel: ANNOTS_LABEL, annotationToggle: true, hasNodes: false },
-    });
-  }
-  return entries;
+  return { time, edgeLegend: configuredLegend };
 }

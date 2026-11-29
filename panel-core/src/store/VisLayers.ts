@@ -194,6 +194,11 @@ export class VisLayers {
     this.refreshGroups();
   }
 
+  resetGroups(): void {
+    this.selectedGroups = new Set();
+    this.refreshGroups();
+  }
+
   setAnnotationsVisible(visible: boolean): void {
     this.annotationsVisible = visible;
   }

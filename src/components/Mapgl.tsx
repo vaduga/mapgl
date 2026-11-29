@@ -1,4 +1,5 @@
-import { LayerSwitcher, MapglViewport, TagLegend } from '@vaduga/mapgl-core/components';
+import { ALERTING_STATES, ANNOTS_LABEL } from '@vaduga/mapgl-grafana-adapter/types';
+import { LayerSwitcher, MapglViewport, Legend } from '@vaduga/mapgl-core/components';
 import { getStyles, buildSecondaryLayers, useDelayedHover, useSvgIconRefresh } from '@vaduga/mapgl-core/render';
 import { usePanelRenderSession } from '@vaduga/mapgl-core/render/react';
 import type { DisplayedRenderFrame, PanelRenderOptions, PanelRenderSession } from '@vaduga/mapgl-core/render/session';
@@ -13,12 +14,9 @@ import { colTypes, type ViewState, type ComFeature } from '@vaduga/mapgl-grafana
 import { getGraphVersion, type Graph } from '@vaduga/mapgl-core/graph/main';
 import { expandTooltip } from '@vaduga/mapgl-grafana-adapter/utils';
 import {
-  useNodeLegendClick,
   getThemeVariables,
-  LegendStack,
   PositionStatus,
   useEventState,
-  createGroupLegend,
   useFullscreenPortalBridge,
   getMapLibreAssets,
   secondaryRenderDescriptors,
@@ -55,20 +53,7 @@ const Mapgl = ({
   const graphRuntime = panel.graphState;
   const committedRender = panel.scene.render;
   const graph = committedRender.graph;
-  const activeGroups = visLayers.getActiveGroups();
   const annotationsVisible = visLayers.annotationsVisible;
-  const getGroupsLegend = useMemo(
-    () =>
-      createGroupLegend(
-        graph,
-        committedRender.groups,
-        activeGroups,
-        Boolean(options.dataLayers.length),
-        Boolean(data.annotations?.length),
-        annotationsVisible
-      ),
-    [graph, committedRender.groups, visLayers, activeGroups, options.dataLayers.length, data.annotations?.length, annotationsVisible]
-  );
   const committedVersion = graphRuntime?.version ?? -1;
   const features = committedRender.features;
   const colors = committedRender.colors;
@@ -93,6 +78,7 @@ const Mapgl = ({
     theme: theme2,
   });
   const hasAnnots = !!data.annotations?.length;
+  const showAnnotationStatus = hasAnnots && Boolean(options.dataLayers.length);
 
   useEffect(() => {
     if (!hasAnnots) {
@@ -246,8 +232,6 @@ const Mapgl = ({
     );
   }, [options, panel.layers, graphVersion, data, rootStore]);
 
-  const onLabelClick = useNodeLegendClick({ scene: panel.scene });
-
   ///// return
   return (
     <GraphDomObservability
@@ -306,22 +290,19 @@ const Mapgl = ({
         replaceVariables={replaceVariables}
       />
 
-      <LegendStack
-        tags={<TagLegend scene={panel.scene} className={s.tagLegend} />}
-        edgeLegend={edgeLegend}
-        nodeLegend={getGroupsLegend}
-        hasAnnotations={hasAnnots}
-        isRouted={isRouted}
-        showEdgeLegend={isShowEdgeLegend}
-        showNodeLegend={isShowLegend}
-        onNodeLabelClick={onLabelClick}
-        classes={s}
+      <Legend
+        scene={panel.scene}
+        className={s.legendStack}
+        rowClassName={s.legendRow}
+        edgeItems={isShowEdgeLegend && !isRouted ? edgeLegend : undefined}
+        showNodeGroups={isShowLegend && Boolean(options.dataLayers.length)}
+        annotationItem={isShowLegend && showAnnotationStatus ? { label: ANNOTS_LABEL, color: ALERTING_STATES.Alerting } : undefined}
       />
 
       {!panel.scene.pending && memoMenu}
       <PositionStatus
         className={s.timeNcoords}
-        groupsLegend={getGroupsLegend}
+        hasAnnotations={showAnnotationStatus}
         time={time}
         isLogic={panel.isLogic}
         selectedCoord={getSelCoord}

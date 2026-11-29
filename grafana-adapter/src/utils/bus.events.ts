@@ -16,14 +16,6 @@ export class PanelEditExitedEvent extends BusEventWithPayload<number> {
   static type = 'panel-edit-finished';
 }
 
-export class ThresholdNodeChangeEvent extends BusEventWithPayload<number> {
-  static type = 'nodeThresholdType';
-}
-
-export class ThresholdEdgeChangeEvent extends BusEventWithPayload<number> {
-  static type = 'edgeThresholdType';
-}
-
 export class MapglRuntimeUpdateEvent extends BusEventWithPayload<RuntimeUpdateEvent> {
   static type = 'mapgl-runtime-update';
 }

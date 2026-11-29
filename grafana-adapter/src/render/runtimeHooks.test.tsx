@@ -19,17 +19,9 @@ function panelData(to: number): PanelData {
 }
 
 describe('Mapgl runtime hooks', () => {
-  it('owns hover and threshold subscriptions', () => {
+  it('tracks hover time and reads edge legend items from panel configuration', () => {
     const hover = new Subject<any>();
-    const unsubscribe = jest.fn();
-    let thresholdHandler: ((event: any) => void) | undefined;
-    const eventBus = {
-      getStream: () => hover,
-      subscribe: (_type, handler) => {
-        thresholdHandler = handler;
-        return { unsubscribe };
-      },
-    } as any;
+    const eventBus = { getStream: () => hover } as any;
     const fieldConfig = { defaults: { thresholds: { steps: [{ color: 'green', value: null }] } } } as any;
     const subscriptions = new GrafanaRuntimeSubscriptions([]);
     const data = panelData(10);
@@ -40,10 +32,7 @@ describe('Mapgl runtime hooks', () => {
     expect(result.current.time).toBe(20);
     expect(result.current.edgeLegend[0].label).toBe('-Inf');
 
-    act(() => thresholdHandler?.({ payload: { thresholds: [{ color: 'red', value: 5 }] } }));
-    expect(result.current.edgeLegend[0]).toMatchObject({ color: 'red', label: '5' });
     unmount();
-    expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(hover.observed).toBe(false);
   });
 
@@ -52,7 +41,6 @@ describe('Mapgl runtime hooks', () => {
     const hover = new Subject<any>();
     const eventBus = {
       getStream: () => hover,
-      subscribe: () => ({ unsubscribe: jest.fn() }),
     } as any;
     const subscriptions = new GrafanaRuntimeSubscriptions([]);
     const fieldConfig = { defaults: {} };

@@ -1,4 +1,3 @@
-jest.mock('../render/index', () => ({ updateThresholdColor: jest.fn() }));
 import { MapPanelRuntime } from './MapPanelRuntime';
 import { metricGraphInput, metricGraphSource } from '../../../panel-core/examples/neutral';
 import { getNodeData } from '@vaduga/mapgl-core/graph/main';

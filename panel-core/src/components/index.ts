@@ -7,4 +7,5 @@ export type { LayerSwitcherInlineControl, LayerSwitcherBindings, LayerSwitcherPr
 export { PositionTracker } from './Geocoder/PositionTracker';
 export * from './Tooltips/tooltipEdgeSections';
 export * from './Geocoder/PositionTracker';
-export { TagLegend } from './TagLegend';
+export { Legend } from './Legend';
+export type { LegendItem } from './Legend';

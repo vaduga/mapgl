@@ -4,7 +4,6 @@ import { config, locationService } from '@grafana/runtime';
 import { PanelContext, PanelContextProvider, PanelContextRoot } from '@grafana/ui';
 import type { ExtendMapLayerOptions, ExtendMapLayerRegistryItem } from '../extension';
 import { GrafanaGraphPipeline } from '../graph/frame/pipeline';
-import { updateThresholdColor } from '../render/index';
 import { RootStoreProvider, type LayerTreeInfo } from '@vaduga/mapgl-core/store';
 import { type ViewState, MapLayerState, MapViewConfig, Options, type DeckGLRefWithViewManager } from '../types/index';
 
@@ -226,20 +225,6 @@ export abstract class MapPanelRuntime<
 
     this.panelContext = {
       onToggleSeriesVisibility: undefined,
-      onSeriesColorChange: (label, colorName) => {
-        const color = this.theme2.visualization.getColorByName(colorName);
-        const fieldConfig = updateThresholdColor(this.props.fieldConfig, label, color);
-        if (fieldConfig === this.props.fieldConfig) {
-          return;
-        }
-
-        const steps = fieldConfig.defaults.thresholds?.steps;
-        this.props.eventBus?.publish({
-          type: 'edgeThresholdType',
-          payload: { thresholds: steps },
-        });
-        this.props.onFieldConfigChange(fieldConfig);
-      },
       graph: this.scene.render.graph,
     } as unknown as PanelContext;
   }

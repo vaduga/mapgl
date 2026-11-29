@@ -1,7 +1,8 @@
 # Changelog Mapgl
 
 ## 2.13.3
-- fix(ux): node cards don't flicker on hover; show default values in panel config 
+- fix(ux): node cards don't flicker on hover; show default values in panel config
+- unify edge/tags/groups legends
 
 ## 2.13.2
 - node tag filtering, with per-group and shared legends
