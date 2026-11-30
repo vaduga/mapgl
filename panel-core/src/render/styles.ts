@@ -123,7 +123,7 @@ export const getStyles = () => ({
     rowGap: spacingQuarter,
     padding: spacingQuarter,
     pointerEvents: 'all',
-    background: 'transparent',
+    background: backgroundSecondary,
     '& .legend-entry': {
       display: 'inline-flex',
       alignItems: 'center',
@@ -174,7 +174,7 @@ export const getStyles = () => ({
       lineHeight: 1,
       opacity: 0.7,
       '&:enabled:hover': { opacity: 1 },
-      '&:disabled': { background: 'transparent', opacity: 0.45, cursor: 'default' },
+      '&:disabled': { background: 'transparent', opacity: 0.7, cursor: 'default' },
     },
   }),
   timeNcoords: css({

@@ -1,8 +1,8 @@
 # Changelog Mapgl
 
 ## 2.13.3
-- unify edge/tag/node group legends
-- fix(ux): node cards don't flicker on hover; ELK rounded edge corners
+- fix(ux): unify edge/tag/node group legends
+- node cards don't flicker on hover; ELK rounded edge corners
 - cross-namespace carriers and ports support in panel core interfaces
 
 ## 2.13.2

@@ -110,9 +110,12 @@ export function Legend({ scene, edgeItems, showNodeGroups, annotationItem, class
               {
                 '--legend-icon-color': rule?.color,
                 display: 'grid',
+                width: 'fit-content',
+                maxWidth: '100%',
                 gridTemplateColumns: 'max-content minmax(0, 1fr)',
                 columnGap: 8,
                 alignItems: 'start',
+                background: 'var(--theme-background-secondary, #f4f5f5)',
               } as React.CSSProperties
             }
           >
