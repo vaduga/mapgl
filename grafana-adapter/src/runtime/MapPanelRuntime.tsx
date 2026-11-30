@@ -497,7 +497,6 @@ export abstract class MapPanelRuntime<
             isLogic: this.isLogic,
             useMockData: this.useMockData,
             layoutSignature: createGraphLayoutSignature(this.layoutBasemap),
-            groupIndexOffset: 0,
           })
         )
       );

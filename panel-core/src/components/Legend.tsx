@@ -1,4 +1,4 @@
-import React, { useSyncExternalStore } from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
 import type { GraphScene } from '../runtime/GraphScene';
 
 import { createGroupLegend } from '../store/legend';
@@ -67,18 +67,55 @@ function ResetSelection({ disabled, onClick }: { disabled: boolean; onClick: () 
   );
 }
 
+function getGroupLayers(features: GraphScene['render']['features']) {
+  const groupLayers = new Map<number, Set<string | undefined>>();
+  for (const { layerName, style } of features) {
+    const group = style?.group?.groupIdx;
+    if (group === undefined) continue;
+    let layers = groupLayers.get(group);
+    if (!layers) {
+      layers = new Set();
+      groupLayers.set(group, layers);
+    }
+    layers.add(layerName);
+  }
+  return groupLayers;
+}
+
+function getVisibleNodeGroups(
+  { render, visibility }: GraphScene,
+  groupLayers: ReturnType<typeof getGroupLayers>
+) {
+  const groups = createGroupLegend(render.graph, render.groups, visibility.getActiveGroups()).filter(
+    ({ data }) => data.hasNodes
+  );
+  const hiddenLayers = new Set(
+    visibility.getLayerTree().flatMap((layer) =>
+      layer.group === 'markers'
+        ? layer.children.filter((child) => !child.visible || child.indeterminate).map((child) => child.name)
+        : []
+    )
+  );
+  if (!hiddenLayers.size) return groups;
+
+  return groups.filter(({ data }) => {
+    const layers = groupLayers.get(data.groupIdx);
+    return layers && [...layers].some((name) => name === undefined || !hiddenLayers.has(name));
+  });
+}
+
 export function Legend({ scene, edgeItems, showNodeGroups, annotationItem, className, rowClassName }: LegendProps) {
   useSyncExternalStore(
     (listener) => scene.subscribe(listener),
     () => scene.revision
   );
+  const features = scene.ready && showNodeGroups ? scene.render.features : undefined;
+  const groupLayers = useMemo(() => getGroupLayers(features ?? []), [features]);
   if (!scene.ready) return null;
 
   const { visibility, render } = scene;
   const tagsByGroup = visibility.getTagLegendRows(render.features, true);
-  const groups = showNodeGroups
-    ? createGroupLegend(render.graph, render.groups, visibility.getActiveGroups()).filter(({ data }) => data.hasNodes)
-    : [];
+  const groups = showNodeGroups ? getVisibleNodeGroups(scene, groupLayers) : [];
   if (!tagsByGroup.size && !edgeItems?.length && !groups.length && !annotationItem) return null;
   const groupOrder = [
     { group: 'shared' as const, rule: undefined },

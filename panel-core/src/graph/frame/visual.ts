@@ -65,8 +65,7 @@ function cloneRule(rule: Rule, groupIdx: number): Rule {
 }
 
 function prepareGroups(config: GraphVisualConfig, allGroups: Rule[]): FeatSource {
-  const offset = config.groupIndexOffset ?? allGroups.length;
-  const layerGroups = (config.groups ?? []).map((rule, index) => cloneRule(rule, rule.groupIdx ?? offset + index));
+  const layerGroups = (config.groups ?? []).map((rule, index) => cloneRule(rule, allGroups.length + index));
   const featSource = new FeatSource(colTypes.Markers, config.layerName);
   featSource.setGroups(layerGroups);
   allGroups.push(...layerGroups);

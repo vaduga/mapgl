@@ -186,7 +186,6 @@ export function compileGraphVisualConfig(
     sideA: config.showStat2 ? compile({ ...config.arcStyle.sideA, capacity: config.arcConfig.capacity }) : edge,
     sideB: config.showStat2 ? compile({ ...config.arcStyle.sideB, capacity: config.arcConfig.capacity }) : edge,
     arcConfig: config.arcConfig,
-    groupIndexOffset: config.groupIndexOffset,
     showStat2: config.showStat2,
     tags: config.tags,
     groups: config.groups?.map((rule) => ({

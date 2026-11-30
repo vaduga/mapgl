@@ -19,7 +19,6 @@ export interface MarkersPipelineOptions {
   readonly useMockData: boolean;
   readonly layoutSignature?: string;
   readonly layerIndex?: number;
-  readonly groupIndexOffset?: number;
 }
 
 export interface MarkersLayersPipelineOptions extends Omit<MarkersPipelineOptions, 'layer' | 'layerIndex'> {
@@ -135,7 +134,6 @@ export function createMarkersPipelineInput(options: MarkersPipelineOptions): Gra
           arcConfig: config.arcConfig,
           groups: config.style.useGroups ? config.groups : undefined,
           tags: config.style.useGroups ? config.tags : undefined,
-          groupIndexOffset: options.groupIndexOffset,
           showStat2: config.showStat2,
         },
       },
@@ -149,20 +147,9 @@ export function createMarkersLayersPipelineInput(options: MarkersLayersPipelineO
     throw new Error('At least one markers layer is required');
   }
 
-  let groupIndexOffset = options.groupIndexOffset ?? 0;
-  const inputs = options.layers.map(({ layer, layerIndex }) => {
-    const config = resolveMarkersConfig(layer.config, options.useMockData);
-    const input = createMarkersPipelineInput({
-      ...options,
-      layer,
-      layerIndex,
-      groupIndexOffset,
-    });
-    if (config.style.useGroups) {
-      groupIndexOffset += config.groups?.length ?? 0;
-    }
-    return input;
-  });
+  const inputs = options.layers.map(({ layer, layerIndex }) =>
+    createMarkersPipelineInput({ ...options, layer, layerIndex })
+  );
   return {
     data: inputs[0].data,
     theme: options.theme,
