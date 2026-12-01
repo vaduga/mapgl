@@ -1,7 +1,7 @@
 # Changelog Mapgl
 
 ## 2.13.3
-- fix(ux): unify edge/tag/node group legends; filter our node groups of hidden data layers
+- fix(ux): unify edge/tag/node group legends; filter out node groups of hidden data layers
 - fix: node groups ID collision when several data layers 
 - node cards don't flicker on hover; ELK rounded edge corners
 - cross-namespace carriers and ports support in panel core interfaces
