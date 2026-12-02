@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Graph } from '../../graph/main';
 import { VisLayers } from '../../store/VisLayers';
 import { GraphScene } from '../../runtime/index';
-import type { NamespaceProjectionStrategy } from '../../extension-points/contracts';
 import LayerSwitcher, { type LayerSwitcherBindings, type LayerSwitcherInlineControl } from './LayerSwitcher';
 
 jest.mock('@deck.gl/widgets', () => ({
@@ -11,7 +10,6 @@ jest.mock('@deck.gl/widgets', () => ({
 }));
 
 function panel() {
-  const strategies: NamespaceProjectionStrategy[] = [];
   const scene = new GraphScene();
   const graph = new Graph('external');
   graph.addNode(new Graph('rack'));
@@ -22,17 +20,14 @@ function panel() {
   const owner: LayerSwitcherBindings = {
     visibility: scene.visibility,
     readComments: () => scene.render.commentFeatures,
-    setVisibility: (...args) => scene.setVisibility(...args, strategies),
+    setVisibility: (...args) => scene.setVisibility(...args),
   };
-  return { ...owner, scene, strategies };
+  return { ...owner, scene };
 }
 
-it('publishes the projection result before requesting rendering', () => {
+it('keeps the active projection when toggling a namespace', () => {
   const owner = panel();
-  owner.strategies.push({
-    id: 'synthetic-projection',
-    project: () => ({ contractsHiddenNamespaces: true }),
-  });
+  owner.scene.publishProjection({ contractsHiddenNamespaces: true });
   const refresh = jest.fn(() => owner.scene.projection);
   render(<LayerSwitcher label="layers" bindings={owner} onRefresh={refresh} />);
   fireEvent.click(screen.getByRole('button', { name: 'layers' }));
@@ -42,7 +37,7 @@ it('publishes the projection result before requesting rendering', () => {
   expect(refresh.mock.results[0].value).toBe(owner.scene.projection);
 });
 
-it('retains positions when the namespace strategy only changes renderer filtering', () => {
+it('retains positions when toggling a namespace', () => {
   const owner = panel();
   const positions = owner.scene.render.positions;
   render(<LayerSwitcher label="layers" bindings={owner} onRefresh={jest.fn()} />);

@@ -10,6 +10,7 @@ import { getGraphNsLabel, getNodeData, type Graph, type Node, type Edge } from '
 import { getEdgesGeometry, type EdgeGeometryInput, type PreparedEdgeGeometry } from '../graph/utils/utils.graph-geom';
 import {
   getLayoutNamespaceBoundaries,
+  usesContractedNamespaceEdges,
   type NamespaceBoundaryRecord,
   type NamespaceBoundaryContext,
 } from '../extension-points/featureContracts';
@@ -112,7 +113,6 @@ export interface RenderPositionState {
 export interface RenderPreparationOptions {
   readonly positionState?: (input: CapturedRenderInput) => RenderPositionState | undefined;
   readonly edgeOffsetStrategies?: EdgeGeometryInput['edgeOffsetStrategies'];
-  readonly projectedEdgeVisibilityStrategies?: EdgeGeometryInput['projectedEdgeVisibilityStrategies'];
   readonly resolveRoute?: EdgeGeometryInput['resolveRoute'];
   readonly getBoundaries?: (context: NamespaceBoundaryContext) => NamespaceBoundaryRecord[];
   readonly boundaries?: readonly NamespaceBoundaryRecord[];
@@ -251,7 +251,6 @@ export function prepareGraphRender(
         transformCoordinates: positionState?.edgeCoordinates,
         snapshot: input.snapshot,
         edgeOffsetStrategies: options.edgeOffsetStrategies ?? [],
-        projectedEdgeVisibilityStrategies: options.projectedEdgeVisibilityStrategies ?? [],
         resolveRoute: options.resolveRoute,
       });
   const computedBoundaries =
@@ -519,7 +518,7 @@ export function buildPrimaryLayers(
     getSelectedIdxs: selectedIndexes,
     getVisLayers: input.visibility,
     presentationRevision,
-    usesRendererNamespaceFiltering: !p.isRouted || !input.projection?.contractsHiddenNamespaces,
+    usesRendererNamespaceFiltering: !p.isRouted || !usesContractedNamespaceEdges(input.projection),
     positionTransform: positionState?.node,
     layerShift: input.layerShift,
     edgeIndex: input.render.edgeIndex,

@@ -56,7 +56,7 @@ const presentation = { isLogic: true, isRouted: true, graphVisibilityName: null 
 function hide(controller: PanelController, name: string, visible: boolean) {
   const find = (tree: any[]): any =>
     tree.find((layer) => layer.name === name) ?? tree.map((layer) => find(layer.children)).find(Boolean);
-  controller.scene.setVisibility(find(controller.scene.visibility.getLayerTree()), visible, 'children', []);
+  controller.scene.setVisibility(find(controller.scene.visibility.getLayerTree()), visible, 'children');
 }
 
 it('partitions nodes by owner, resolves local picks canonically and retains independent buffers on layer toggles', async () => {

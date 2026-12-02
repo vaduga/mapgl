@@ -109,7 +109,6 @@ describe('neutral source normalization', () => {
       visibleNamespaces: ['external', 'Entry', 'Domain', 'Store'],
       layerShift: {},
       edgeOffsetStrategies: [],
-      projectedEdgeVisibilityStrategies: [],
     });
     expect(geometry.mappings.map((mapping) => mapping!.graphId)).toEqual(['Entry', 'Domain', 'Store']);
     expect(geometry.mappings[1]).toMatchObject({ arcGraphId: 'Entry' });

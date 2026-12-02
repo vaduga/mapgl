@@ -14,8 +14,6 @@ export interface MapglPanelFeature {
 export interface MapglFeatureRegistry {
   tooltipEdgeSections: TooltipEdgeSectionContributor[];
   runtimeSubscriptionProviders: RuntimeSubscriptionProvider[];
-  namespaceProjectionStrategies: NamespaceProjectionStrategy[];
-  projectedEdgeVisibilityStrategies: ProjectedEdgeVisibilityStrategy[];
   edgeOffsetStrategies: EdgeOffsetStrategy[];
   clusterLayerProviders: ClusterLayerProvider[];
   derivedVisLayerContributors: DerivedVisLayerContributor[];
@@ -127,23 +125,11 @@ export interface RuntimeSubscriptionProvider<C extends RuntimeSubscriptionContex
   start(context: C): RuntimeSubscription | Promise<RuntimeSubscription>;
 }
 
-export interface NamespaceProjectionContext {
-  graph: Graph;
-  edgeIndex?: GraphEdgeIndex;
-  visibleNamespaces: Set<string>;
-  allNamespaces?: Set<string>;
-  positions: Float64Array;
-  layerShift?: Record<string, [number, number]>;
-}
-
 export interface NamespaceProjectionResult {
   /** Keep crossings eligible to terminate at a contracted namespace. */
   contractsHiddenNamespaces?: boolean;
-}
-
-export interface NamespaceProjectionStrategy {
-  id: string;
-  project(context: NamespaceProjectionContext): NamespaceProjectionResult;
+  /** Keep ordinary namespace filtering when the graph has no port anchors. */
+  hideUnanchoredCrossings?: boolean;
 }
 
 export interface NamespaceBoundaryContext {
@@ -162,22 +148,6 @@ export interface NamespaceBoundaryRecord {
 }
 
 export type TerminalArrowTips = { start?: Position; end?: Position };
-
-/** Projection-only visibility policy; geometry and translation remain separate. */
-export interface ProjectedEdgeVisibilityContext {
-  srcNamespace: string;
-  tarNamespace: string;
-  srcProjectionNamespace?: string;
-  tarProjectionNamespace?: string;
-  isSrcContracted?: boolean;
-  isContracted?: boolean;
-  isTarContracted?: boolean;
-}
-
-export interface ProjectedEdgeVisibilityStrategy {
-  id: string;
-  isVisible(context: ProjectedEdgeVisibilityContext): boolean;
-}
 
 export type EdgeRenderDecisionType = 'visible' | 'offset' | 'reduced' | 'representative';
 

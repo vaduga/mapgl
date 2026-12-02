@@ -11,11 +11,7 @@ import type {
   MapglFeatureRegistry,
   NamespaceBoundaryContext,
   NamespaceBoundaryRecord,
-  NamespaceProjectionContext,
   NamespaceProjectionResult,
-  NamespaceProjectionStrategy,
-  ProjectedEdgeVisibilityContext,
-  ProjectedEdgeVisibilityStrategy,
   TooltipEdgeRecord,
   TooltipEdgeSectionContributor,
 } from './contracts';
@@ -26,8 +22,6 @@ export function createDefaultFeatureRegistry(): MapglFeatureRegistry {
   return {
     tooltipEdgeSections: [adjacentEdgeTooltipSectionContributor],
     runtimeSubscriptionProviders: [],
-    namespaceProjectionStrategies: [defaultNamespaceProjectionStrategy],
-    projectedEdgeVisibilityStrategies: [],
     edgeOffsetStrategies: [defaultEdgeOffsetStrategy],
     clusterLayerProviders: [],
     derivedVisLayerContributors: [],
@@ -93,23 +87,8 @@ function dedupeTooltipEdges(edges: Edge[]): Edge[] {
   });
 }
 
-export const defaultNamespaceProjectionStrategy: NamespaceProjectionStrategy = {
-  id: 'core.default-namespace-filtering',
-  project: () => ({
-    contractsHiddenNamespaces: false,
-  }),
-};
-
-export function applyNamespaceProjectionStrategies(
-  strategies: NamespaceProjectionStrategy[],
-  context: NamespaceProjectionContext
-): NamespaceProjectionResult {
-  return strategies.reduce<NamespaceProjectionResult>((acc, strategy) => {
-    const result = strategy.project(context);
-    return {
-      contractsHiddenNamespaces: result.contractsHiddenNamespaces ?? acc.contractsHiddenNamespaces,
-    };
-  }, {});
+export function usesContractedNamespaceEdges(projection?: NamespaceProjectionResult): boolean {
+  return Boolean(projection?.contractsHiddenNamespaces && !projection.hideUnanchoredCrossings);
 }
 
 type LayoutGraphBoundsLike = {
@@ -141,13 +120,6 @@ export function getLayoutNamespaceBoundaries(
     });
     return records;
   }, []);
-}
-
-export function isProjectedEdgeVisible(
-  strategies: readonly ProjectedEdgeVisibilityStrategy[],
-  context: ProjectedEdgeVisibilityContext
-): boolean {
-  return strategies.every((strategy) => strategy.isVisible(context));
 }
 
 export function getCurveSegmentHidden(

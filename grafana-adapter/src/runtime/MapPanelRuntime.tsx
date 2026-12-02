@@ -175,7 +175,7 @@ export abstract class MapPanelRuntime<
   abstract readonly orthoBasemapConfig: ExtendMapLayerOptions;
 
   setVisibility(layer: LayerTreeInfo, visible: boolean, style: 'children' | 'group' | 'none'): void {
-    this.scene.setVisibility(layer, visible, style, this.featureServices.namespaceProjectionStrategies);
+    this.scene.setVisibility(layer, visible, style);
   }
 
   protected normalizePanelOptions(options: TOptions): TOptions {

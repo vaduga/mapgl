@@ -7,7 +7,7 @@ import { BiColProps, CoordRef, DeckLine } from '../../types/index';
 import { CoordsConvert } from './utils.turf';
 import {
   getEdgeRenderDecisions,
-  isProjectedEdgeVisible,
+  usesContractedNamespaceEdges,
   type EdgeRenderDecision,
 } from '../../extension-points/featureContracts';
 import { getArrowAngles, getEdgeTerminals, getContractedGraph, segregatePath } from './utils.graph';
@@ -21,7 +21,6 @@ import type { LayerDragShift } from '../../types';
 import type {
   NamespaceProjectionResult,
   EdgeOffsetStrategy,
-  ProjectedEdgeVisibilityStrategy,
   TerminalArrowTips,
 } from '../../extension-points/contracts';
 
@@ -48,7 +47,6 @@ export interface EdgeGeometryInput {
   readonly snapshot?: GraphFrameSnapshot;
   readonly resolveRoute?: (edge: Edge) => { path: CoordRef[]; vertexRefs: ArrayLike<number> } | undefined;
   readonly edgeOffsetStrategies: readonly EdgeOffsetStrategy[];
-  readonly projectedEdgeVisibilityStrategies: readonly ProjectedEdgeVisibilityStrategy[];
 }
 
 function getIndexedRoute(input: EdgeGeometryInput, edge: Edge) {
@@ -114,7 +112,7 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
 
   const visibleNamespaces = input.visibleNamespaces;
   const logicalArcs = input.isLogic && input.isRouted === false;
-  const contractsHiddenNamespaces = !logicalArcs && Boolean(input.projection?.contractsHiddenNamespaces);
+  const contractsHiddenNamespaces = !logicalArcs && usesContractedNamespaceEdges(input.projection);
   const arcsFeatures: Record<string, any[]> = {};
   const features: Record<string, DeckLine[]> = {};
 
@@ -218,13 +216,13 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       const tarProjectionNamespace = isTarContracted
         ? getContractedGraph(edgeTarGraph.id, visibleNamespaces, allNamespaces)
         : edgeTarGraph.id;
-      const hideArrowheads = Boolean(
-        isSrcContracted &&
-        isTarContracted &&
-        srcProjectionNamespace &&
-        tarProjectionNamespace &&
-        srcProjectionNamespace === tarProjectionNamespace
-      );
+      if (
+        (isSrcContracted && isTarContracted && srcProjectionNamespace &&
+          srcProjectionNamespace === tarProjectionNamespace) ||
+        (isContracted && edgeSrcGraph.id === edgeTarGraph.id)
+      ) {
+        continue;
+      }
 
       let subPath = parPath;
       let pathsCoords = CoordsConvert(subPath, indexedRoute.vertexRefs, positions, true);
@@ -238,20 +236,6 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
           }
           return [positions[ref * 2], positions[ref * 2 + 1]];
         });
-      }
-
-      if (
-        !isProjectedEdgeVisible(input.projectedEdgeVisibilityStrategies, {
-          srcNamespace: edgeSrcGraph.id,
-          tarNamespace: edgeTarGraph.id,
-          srcProjectionNamespace,
-          tarProjectionNamespace,
-          isSrcContracted,
-          isContracted,
-          isTarContracted,
-        })
-      ) {
-        continue;
       }
 
       const [segrPath, segrCoords] = subPath.length
@@ -317,9 +301,7 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
         }
       }
 
-      const arrowAngles = hideArrowheads
-        ? undefined
-        : getArrowAngles(coordinates, !input.isLogic, hasStartArrow, hasEndArrow, arrowTips);
+      const arrowAngles = getArrowAngles(coordinates, !input.isLogic, hasStartArrow, hasEndArrow, arrowTips);
       const skip = skippedEdges.has(edgeRef);
       const graphFeatures = (features[edgeSrcGraph.id] ??= []);
       const lineId = graphFeatures.length;
@@ -334,7 +316,6 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
         lineId,
         edgeId: edge.id,
         skip,
-        hideArrowheads,
         type: 'Feature',
         geometry: {
           type: 'LineString',
@@ -400,7 +381,7 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       };
       arcSourceNamespace = srcGraph.id;
       arcTargetNamespace = tarGraph.id;
-      const hadContractedTerminal = Boolean(input.projection?.contractsHiddenNamespaces &&
+      const hadContractedTerminal = Boolean(usesContractedNamespaceEdges(input.projection) &&
         (!visibleNamespaces.includes(srcGraph.id) || !visibleNamespaces.includes(tarGraph.id)));
       if (!sourcePosition || hadContractedTerminal) sourcePosition = nodePosition(source, arcSourceNamespace);
       if (!targetPosition || hadContractedTerminal) targetPosition = nodePosition(target, arcTargetNamespace);
@@ -492,7 +473,7 @@ function applyEdgeRenderDecisions({
     }
 
     renderDecisions.set(edgeRef, decision);
-    if (decision.arc) arcDecisions.set(edgeRef, decision.arc);
+    if (decision.arc) {arcDecisions.set(edgeRef, decision.arc);}
     if (decision.type === 'reduced') {
       skippedEdges.add(edgeRef);
       return;

@@ -122,7 +122,6 @@ const Mapgl = ({
   const renderPreparation = useMemo(
     () => ({
       edgeOffsetStrategies: panel.featureServices.edgeOffsetStrategies,
-      projectedEdgeVisibilityStrategies: panel.featureServices.projectedEdgeVisibilityStrategies,
     }),
     [panel]
   );

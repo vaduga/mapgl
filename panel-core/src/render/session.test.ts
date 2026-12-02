@@ -661,7 +661,7 @@ it('takes routing from scene visibility without a shell reconfiguration', async 
   await session.build();
   expect(session.frame!.input.presentation.isRouted).toBe(true);
   const routed = controller.scene.visibility.getLayerTree().find((layer) => layer.name === colTypes.Routed)!;
-  controller.scene.setVisibility(routed, false, 'none', []);
+  controller.scene.setVisibility(routed, false, 'none');
   await Promise.resolve();
   expect(session.frame!.input.presentation.isRouted).toBe(false);
   expect(session.layers.map((layer) => layer.id)).toContain('edges-arc-baseshared');
@@ -803,7 +803,7 @@ it('reuses routed label and curve data across selection builds and invalidates a
   };
   expect((route(buildPrimaryLayers(input, refreshed))!.props.data as any[])[0].text).toBe('new label');
   const labelVisibility = controller.scene.visibility.getLayerTree().find((layer) => layer.name === colTypes.Label)!;
-  controller.scene.setVisibility(labelVisibility, false, 'none', []);
+  controller.scene.setVisibility(labelVisibility, false, 'none');
   const hidden = { ...captureRenderInput(controller, presentation), render };
   expect(route(buildPrimaryLayers(hidden, captured))).toBeUndefined();
   controller.dispose();

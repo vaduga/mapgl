@@ -1,8 +1,4 @@
-import type { NamespaceProjectionStrategy } from '../extension-points/contracts';
-import {
-  type NamespaceProjectionResult,
-  applyNamespaceProjectionStrategies,
-} from '../extension-points/featureContracts';
+import type { NamespaceProjectionResult } from '../extension-points/featureContracts';
 
 import type { GraphBuiltState, GraphFrameViewState } from '../graph/frame/types';
 import type { GraphPanelPipelineState, GraphPanelRenderState } from '../graph/frame/graphPanelRuntime';
@@ -373,8 +369,7 @@ export class GraphScene {
   setVisibility(
     layer: LayerTreeInfo,
     visible: boolean,
-    style: 'children' | 'group' | 'none',
-    strategies: NamespaceProjectionStrategy[]
+    style: 'children' | 'group' | 'none'
   ): void {
     const apply = (entry: LayerTreeInfo) => {
       this._visibility.setVisible(entry.index, entry.name, entry.group, visible);
@@ -385,28 +380,11 @@ export class GraphScene {
     apply(layer);
     const namespaces = [this.render.graph, ...this.render.graph.subgraphsBreadthFirst()];
     if (
-      strategies.length &&
       layer.group !== 'markers' &&
       (layer.name === 'graph' || namespaces.some((namespace) => namespace.id === layer.name))
     )
-      {this.project(strategies);}
+      {this.invalidateGeometry();}
     else {this.invalidatePresentation();}
-  }
-
-  project(strategies: NamespaceProjectionStrategy[]): void {
-    const render = this.render;
-    const projection = applyNamespaceProjectionStrategies(strategies, {
-      graph: render.graph,
-      edgeIndex: render.edgeIndex,
-      positions: render.positions,
-      visibleNamespaces: new Set(this._visibility.getVisibleNamespaces()),
-      allNamespaces: new Set([
-        render.graph.id,
-        ...Array.from(render.graph.subgraphsBreadthFirst(), (graph) => graph.id),
-      ]),
-      layerShift: this._layerShift,
-    });
-    this.publishProjection(projection);
   }
 
   clear(): void {
