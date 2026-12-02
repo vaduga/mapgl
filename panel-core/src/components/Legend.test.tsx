@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { markNodeGroupHasNodes } from '../graph/main';
 import { GraphScene } from '../runtime/GraphScene';
 import { Legend } from './Legend';
@@ -26,7 +26,7 @@ it('selects node groups and tags independently and toggles annotations without c
   expect(screen.getByRole('group', { name: 'Edge thresholds' })).toHaveTextContent('5');
   expect(screen.queryByRole('button', { name: '5' })).toBeNull();
   const nodeLegend = screen.getByRole('group', { name: 'Node groups and annotations' });
-  const resetGroups = nodeLegend.getByRole('button', { name: 'Reset selection' });
+  const resetGroups = within(nodeLegend).getByRole('button', { name: 'Reset selection' });
   expect(resetGroups).toBeDisabled();
   fireEvent.click(button('A'));
   expect(resetGroups).toBeEnabled();
@@ -37,7 +37,7 @@ it('selects node groups and tags independently and toggles annotations without c
   fireEvent.click(button('first'));
   expect(button('first')).toHaveAttribute('aria-pressed', 'true');
   expect(button('second')).toHaveStyle({ opacity: '0.45' });
-  fireEvent.click(screen.getByRole('group', { name: 'A tags' }).getByRole('button', { name: 'Reset selection' }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'A tags' })).getByRole('button', { name: 'Reset selection' }));
   expect(button('first')).toHaveAttribute('aria-pressed', 'false');
   expect(button('second')).not.toHaveStyle({ opacity: '0.45' });
 
