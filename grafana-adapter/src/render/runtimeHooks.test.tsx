@@ -1,6 +1,11 @@
-import { annotationTimeRuntimeSubscriptionProvider } from '../runtime/annotationTime';
+import { from } from 'arquero';
+import { Graph, Node, setNodeData } from '@vaduga/mapgl-core/graph/main';
+import { GraphScene } from '@vaduga/mapgl-core/runtime';
+import type { BiColProps } from '@vaduga/mapgl-core/types';
+import { useAnnotationTime } from '../runtime/useAnnotationTime';
+import { getGrafanaAnnotations } from '../types/annotations';
 import { GrafanaRuntimeSubscriptions } from '../runtime/subscriptions';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { Subject } from 'rxjs';
 import { dateTime, LoadingState, type PanelData } from '@grafana/data';
 import { useEventState } from './runtime';
@@ -83,12 +88,31 @@ describe('Mapgl runtime hooks', () => {
   });
 });
 
-it.each([0, 1])('enables annotation-time updates only with annotation frames (count: %i)', (count) => {
-  expect(
-    annotationTimeRuntimeSubscriptionProvider.isEnabled?.({
-      graph: { id: 'annotations' },
-      publish: jest.fn(),
-      data: { annotations: Array(count).fill({}) },
-    } as any)
-  ).toBe(Boolean(count));
+it('applies annotations at the range end on mount without a hover event or graph subscription', async () => {
+  const scene = new GraphScene();
+  const cluster = new Graph('cluster');
+  const node = new Node('A');
+  const feature = { id: 0 } as BiColProps;
+  cluster.addNode(node);
+  scene.render.graph.addNode(cluster);
+  setNodeData(node, { feature, wasmId: 0 });
+  scene.update({ annotations: new Uint8Array(4) });
+  const table = from([{ alertName: 'Test', instance: 'A', newState: 'Alerting', timeEnd: 50 }]);
+  const annotationTables: Array<[typeof table, typeof table]> = [[table, table.groupby('instance')]];
+  const data = panelData(100);
+  const eventBus = { getStream: () => new Subject() } as any;
+  const subscriptions = new GrafanaRuntimeSubscriptions([]);
+  const fieldConfig = { defaults: {} };
+  const onApplied = jest.fn();
+
+  renderHook(() => {
+    const { time } = useEventState({ subscriptions, eventBus, fieldConfig, theme, data });
+    useAnnotationTime(scene, time, annotationTables, true, onApplied);
+  });
+
+  await waitFor(() => {
+    expect(Array.from(scene.render.annotations)).toEqual([224, 34, 110, 254]);
+    expect(getGrafanaAnnotations(feature)?.[0]?.newState).toBe('Alerting');
+    expect(onApplied).toHaveBeenCalledTimes(1);
+  });
 });

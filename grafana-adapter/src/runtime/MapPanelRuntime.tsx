@@ -799,13 +799,6 @@ export abstract class MapPanelRuntime<
     this.props.eventBus?.publish(new MapglRuntimeUpdateEvent(event));
   };
 
-  refreshRuntimeSubscriptions(context: Partial<GrafanaRuntimeSubscriptionContext>) {
-    this.runtimeSubscriptions.onDataChange({
-      ...this.getGrafanaRuntimeSubscriptionContext(),
-      ...context,
-    });
-  }
-
   protected beforeGraphRefresh(): void {}
   protected onViewChanged(view: ViewState): void {}
   protected onGraphReady(restart: boolean, isCurrent: () => boolean, data: PanelData): void {

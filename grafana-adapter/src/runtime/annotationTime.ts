@@ -1,32 +1,30 @@
 import { getGrafanaAnnotations, setGrafanaAnnotations, ALERTING_NUMS, ALERTING_STATES } from '../types/annotations';
-import type { GrafanaRuntimeSubscriptionContext, GrafanaRuntimeSubscriptionProvider } from './contracts';
 
 import { syncGraphNodeAnnotationsToEdges } from './annotationEdges';
 
-import { getGraphNodeMap, getNodeData } from '@vaduga/mapgl-core/graph/main';
-export const annotationTimeRuntimeSubscriptionProvider: GrafanaRuntimeSubscriptionProvider = {
-  id: 'grafana.annotation-time-runtime-subscription',
-  isEnabled: (context) => Boolean(context.data?.annotations?.length),
-  start: () => ({
-    dispose: () => undefined,
-    onDataChange: (context) => {
-      applyAnnotationTimeUpdate(context);
-    },
-  }),
-};
+import { getGraphNodeMap, getNodeData, type Graph, type GraphEdgeIndex } from '@vaduga/mapgl-core/graph/main';
+export interface AnnotationTimeInput {
+  readonly time: number;
+  readonly annotationTables?: Array<[any, any]>;
+  readonly annotationGraphs: Graph[];
+  readonly annotationBuffer: Uint8Array;
+  readonly edgeIndex: GraphEdgeIndex;
+  readonly signal: AbortSignal;
+  readonly onAnnotationsApplied: () => void;
+}
 
-export async function applyAnnotationTimeUpdate(context: GrafanaRuntimeSubscriptionContext): Promise<void> {
+export async function applyAnnotationTimeUpdate(context: AnnotationTimeInput): Promise<void> {
   const time = context.time;
   const annotationTables = context.annotationTables;
   const graphs = context.annotationGraphs;
   const annotationBuffer = context.annotationBuffer;
 
-  if (!time || !annotationTables?.length || !graphs?.length || !annotationBuffer) {
+  if (!Number.isFinite(time) || !annotationTables?.length) {
     return;
   }
 
   const { op, escape } = await import('arquero');
-  if (context.signal?.aborted) {
+  if (context.signal.aborted) {
     return;
   }
   let activeAnnotations: any[] = [];
@@ -68,8 +66,8 @@ export async function applyAnnotationTimeUpdate(context: GrafanaRuntimeSubscript
     });
   });
 
-  if (!context.signal?.aborted) {
-    context.onAnnotationsApplied?.();
+  if (!context.signal.aborted) {
+    context.onAnnotationsApplied();
   }
 }
 

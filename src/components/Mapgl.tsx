@@ -22,6 +22,7 @@ import {
   secondaryRenderDescriptors,
   grafanaRenderPresentation,
 } from '@vaduga/mapgl-grafana-adapter/render';
+import { useAnnotationTime } from '@vaduga/mapgl-grafana-adapter/runtime';
 import { GraphDomObservability } from './GraphDomObservability';
 
 const Mapgl = ({
@@ -80,21 +81,7 @@ const Mapgl = ({
   const hasAnnots = !!data.annotations?.length;
   const showAnnotationStatus = hasAnnots && Boolean(options.dataLayers.length);
 
-  useEffect(() => {
-    if (!hasAnnots) {
-      return;
-    }
-
-    const annotationGeneration = panel.scene.version;
-    const annotationBuffer = panel.scene.render.annotations.slice();
-    panel.refreshRuntimeSubscriptions({
-      time,
-      annotationTables: annots,
-      annotationGraphs: graphs,
-      annotationBuffer,
-      onAnnotationsApplied: () => panel.scene.update({ annotations: annotationBuffer.slice() }, annotationGeneration),
-    });
-  }, [time, annots, committedVersion, hasAnnots]);
+  useAnnotationTime(panel.scene, time, annots, hasAnnots);
 
   const onMapLoad = useCallback(() => {
     initMapRef(deckRef);

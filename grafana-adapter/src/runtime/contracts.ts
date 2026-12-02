@@ -9,11 +9,6 @@ import type { ViewState } from '@vaduga/mapgl-core/types';
 export interface GrafanaRuntimeSubscriptionContext extends CoreContext {
   readonly data?: PanelData;
   readonly eventBus?: EventBus;
-  readonly time?: number;
-  readonly annotationTables?: Array<[any, any]>;
-  readonly annotationGraphs?: Graph[];
-  readonly annotationBuffer?: Uint8Array;
-  readonly onAnnotationsApplied?: () => void;
 }
 export type GrafanaRuntimeSubscription = CoreSubscription<GrafanaRuntimeSubscriptionContext>;
 export type GrafanaRuntimeSubscriptionProvider = CoreProvider<GrafanaRuntimeSubscriptionContext> & {

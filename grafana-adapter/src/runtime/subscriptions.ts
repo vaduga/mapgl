@@ -22,19 +22,7 @@ export class GrafanaRuntimeSubscriptions {
   constructor(providers: readonly GrafanaRuntimeSubscriptionProvider[]) {
     this.panelProviders = providers.filter((provider) => provider.lifetime === 'panel');
     this.controller = new RuntimeSubscriptionController<GrafanaRuntimeSubscriptionContext>(
-      providers
-        .filter((provider) => provider.lifetime !== 'panel')
-        .map((provider) => ({
-          id: provider.id,
-          isEnabled: (context) => provider.isEnabled?.(this.guardAnnotations(context)) ?? true,
-          start: async (context) => {
-            const subscription = await provider.start(this.guardAnnotations(context));
-            return {
-              dispose: () => subscription.dispose(),
-              onDataChange: (context) => subscription.onDataChange?.(this.guardAnnotations(context)),
-            };
-          },
-        }))
+      providers.filter((provider) => provider.lifetime !== 'panel')
     );
   }
   /** Panel bindings reconcile synchronously, independently of asynchronous transports. */
@@ -109,16 +97,6 @@ export class GrafanaRuntimeSubscriptions {
       this.transports.set(provider.id, entry);
       void entry.controller.start(context).catch((error) => console.error('Panel transport failed', error));
     }
-  }
-  private guardAnnotations(context: GrafanaRuntimeSubscriptionContext): GrafanaRuntimeSubscriptionContext {
-    return {
-      ...context,
-      onAnnotationsApplied: () => {
-        if (!context.signal?.aborted) {
-          context.onAnnotationsApplied?.();
-        }
-      },
-    };
   }
   updatePanel(context: GrafanaRuntimeSubscriptionContext): void {
     this.syncTransports(context);

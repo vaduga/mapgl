@@ -36,6 +36,8 @@ module.exports = {
       'preact',
       'earcut',
       'internmap',
+      'arquero',
+      '@uwdata/flechette',
       'gl-matrix',
       'wgsl_reflect',
       '@react-hookz/web',
