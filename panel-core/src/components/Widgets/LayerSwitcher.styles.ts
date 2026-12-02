@@ -1,5 +1,5 @@
 import { css } from '@emotion/css';
-import { getDeckWidgetSkin } from '../../render/deck-widget-skin';
+import { getDeckWidgetSkin } from './deck-widget-skin';
 
 const colors = {
   backgroundPrimary: 'var(--theme-background-primary, #fff)',

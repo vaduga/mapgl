@@ -1,5 +1,5 @@
 import { css, keyframes } from '@emotion/css';
-import { getDeckWidgetSkin } from './deck-widget-skin';
+import { getDeckWidgetSkin } from '../components/Widgets/deck-widget-skin';
 
 const layoutLoadingSpin = keyframes({
   to: {

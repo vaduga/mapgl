@@ -1,4 +1,4 @@
-import { ALERTING_STATES, ANNOTS_LABEL } from '@vaduga/mapgl-grafana-adapter/types';
+import { ALERTING_STATES, ANNOTS_LABEL, type ViewState, colTypes } from '@vaduga/mapgl-grafana-adapter/types';
 import { LayerSwitcher, MapglViewport, Legend } from '@vaduga/mapgl-core/components';
 import { getStyles, buildSecondaryLayers, useDelayedHover, useSvgIconRefresh } from '@vaduga/mapgl-core/render';
 import { usePanelRenderSession } from '@vaduga/mapgl-core/render/react';
@@ -10,7 +10,6 @@ import { observer } from 'mobx-react-lite';
 import type { DeckGLRef } from '@deck.gl/react';
 
 import { useRootStore } from '@vaduga/mapgl-core/store';
-import { colTypes, type ViewState, type ComFeature } from '@vaduga/mapgl-grafana-adapter/types';
 import { getGraphVersion, type Graph } from '@vaduga/mapgl-core/graph/main';
 import { expandTooltip } from '@vaduga/mapgl-grafana-adapter/utils';
 import {
@@ -252,6 +251,7 @@ const Mapgl = ({
       <MapglViewport
         mapLibreAssets={getMapLibreAssets()}
         {...{ isLogic, localViewState, fullscreenContainer, deckRef, renderedLayers, source, onMapLoad }}
+        scene={panel.scene}
         layoutInProgress={panel.scene.pending}
         classes={s}
         onClick={(info) => expandTooltip(info, panel, dataClickProps)}

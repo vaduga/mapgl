@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
 import copy from 'copy-to-clipboard';
-import { DeckWidgetButton } from '../DeckWidgetButton';
+import { DeckWidgetButton } from '../Widgets/DeckWidgetButton';
 
 export const PositionTracker = ({ isLogic, selectedCoord }: { isLogic: boolean; selectedCoord?: any }) => {
   const coordinatesRef = useRef<HTMLSpanElement | null>(null);

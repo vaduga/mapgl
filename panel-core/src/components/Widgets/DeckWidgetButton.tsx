@@ -2,7 +2,7 @@ import { _Tooltip } from '@deck.gl/widgets';
 import { css } from '@emotion/css';
 import { h, render as renderPreact } from 'preact';
 import React, { useEffect, useRef } from 'react';
-import { getDeckWidgetSkin } from '../render/deck-widget-skin';
+import { getDeckWidgetSkin } from './deck-widget-skin';
 
 const iconPaths = {
   copy: 'M6 6V2h8v8h-4M2 6h8v8H2z',

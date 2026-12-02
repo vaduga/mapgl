@@ -3,6 +3,9 @@ import { FullscreenWidget, CompassWidget, LoadingWidget } from '@deck.gl/widgets
 import { MapView, OrbitView, type Layer } from '@deck.gl/core';
 import DeckGL, { type DeckGLRef } from '@deck.gl/react';
 import type { ViewState } from '../types';
+import type { GraphScene } from '../runtime/GraphScene';
+import { GraphFitWidget } from './Widgets/GraphFitWidget';
+import { GraphOrbitController, GRAPH_MAX_TILT, GRAPH_TOP_DOWN_ROTATION } from './Widgets/GraphOrbitController';
 import GeoBasemap, { type GeoBasemapProps } from './GeoBasemap';
 
 class AutolayoutLoadingWidget extends LoadingWidget {
@@ -11,6 +14,7 @@ class AutolayoutLoadingWidget extends LoadingWidget {
 
 export interface MapglViewportProps {
   isLogic: boolean;
+  scene: GraphScene;
   layoutInProgress: boolean;
   localViewState: ViewState;
   fullscreenContainer?: HTMLElement | null;
@@ -27,6 +31,7 @@ export interface MapglViewportProps {
 
 export function MapglViewport({
   isLogic,
+  scene,
   layoutInProgress,
   localViewState,
   fullscreenContainer,
@@ -45,7 +50,19 @@ export function MapglViewport({
     () => [isLogic ? new OrbitView({ id: viewId, controller: true }) : new MapView({ id: viewId, controller: true })],
     [isLogic, viewId]
   );
-  const deckViewState = useMemo(() => ({ [viewId]: localViewState }), [viewId, localViewState]);
+  const deckViewState = useMemo(
+    () => ({
+      [viewId]: isLogic
+        ? {
+            rotationX: GRAPH_TOP_DOWN_ROTATION,
+            ...localViewState,
+            minRotationX: GRAPH_TOP_DOWN_ROTATION - GRAPH_MAX_TILT,
+            maxRotationX: GRAPH_TOP_DOWN_ROTATION + GRAPH_MAX_TILT,
+          }
+        : localViewState,
+    }),
+    [isLogic, viewId, localViewState]
+  );
 
   const widgets: any = [
     new FullscreenWidget({
@@ -55,7 +72,9 @@ export function MapglViewport({
       className: s.fullscreen,
     }),
   ];
-  if (!isLogic) {
+  if (isLogic) {
+    widgets.push(new GraphFitWidget({ id: 'graph-fit', viewId, _container: 'root', className: s.compass, scene }));
+  } else {
     widgets.push(
       new CompassWidget({
         id: 'compass',
@@ -90,8 +109,9 @@ export function MapglViewport({
         click: { interval: 0 },
       }}
       controller={{
+        ...(isLogic && { type: GraphOrbitController }),
         dragMode: 'pan',
-        dragRotate: !isLogic,
+        dragRotate: true,
         doubleClickZoom: false,
         scrollZoom: { smooth: false, speed: 0.005 },
         inertia,
