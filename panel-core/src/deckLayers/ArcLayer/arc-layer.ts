@@ -141,7 +141,7 @@ export const MyArcLayer = (props) => {
         getSourceArrow: (d: BartSegment) => d.properties.arcStyle?.sideA.arrow ?? 0,
         getTargetArrow: (d: BartSegment) => d.properties.arcStyle?.sideB.arrow ?? 0,
         animateAllEdges,
-        animate: animateAllEdges && visible !== false && hasDirectionalArcFlow(lineFeatures, presentationRevision),
+        animate: visible !== false && hasDirectionalArcFlow(lineFeatures, presentationRevision),
         getFrequency: (d) => 10,
         animationSpeed: 5,
         tailLength: 0.1,
