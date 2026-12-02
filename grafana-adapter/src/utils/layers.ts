@@ -188,7 +188,6 @@ export function genVisLayers(panel: GenVisLayersPanel, props: GenVisLayersProps)
       graph: panel.graph,
       isLogic: panel.isLogic,
       replaceVariables: props.replaceVariables,
-      useMockData: panel.useMockData ?? false,
     }),
   });
 }
@@ -206,7 +205,7 @@ export function createDerivedLayers(
     graph,
     isLogic,
     resolveRouting(replaceVariables, useMockData),
-    getDerivedVisLayers(featureServices.derivedVisLayerContributors, { graph, isLogic, replaceVariables, useMockData })
+    getDerivedVisLayers(featureServices.derivedVisLayerContributors, { graph, isLogic, replaceVariables })
   );
 }
 

@@ -127,9 +127,6 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
 
   applyEdgeRenderDecisions({
     decisions: getEdgeRenderDecisions(input.edgeOffsetStrategies, {
-      graph: input.graph,
-      edgeIndex: graphEdgeIndex,
-      positions,
       visibleNamespaces: new Set(visibleNamespaces),
     }),
     graphEdgeIndex,
@@ -356,8 +353,6 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
             ? {
                 edgeRenderDecisionType: renderDecision.type,
                 representativeEdgeId: renderDecision.representativeEdgeId,
-                offsetIndex: renderDecision.offsetIndex,
-                offsetCount: renderDecision.offsetCount,
               }
             : {}),
           ...(arrowAngles ? { arrowAngles } : {}),

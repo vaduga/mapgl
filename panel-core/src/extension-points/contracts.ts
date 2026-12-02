@@ -34,7 +34,6 @@ export interface DerivedVisLayerContext {
   graph: Graph;
   isLogic: boolean;
   replaceVariables: (value: string) => string;
-  useMockData?: boolean;
 }
 
 export interface DerivedVisLayerSpec {
@@ -69,7 +68,6 @@ export interface TooltipEdgeSection {
   outgoingLabel: string;
   incoming: TooltipEdgeRecord[];
   outgoing: TooltipEdgeRecord[];
-  pinnedMetadata?: Record<string, unknown>;
 }
 
 export interface TooltipEdgeSectionContext {
@@ -189,15 +187,10 @@ export interface EdgeRenderDecision {
   representativeEdgeId?: string;
   namespaceCarrierId?: string;
   coordinates?: [[number, number], [number, number]];
-  offsetIndex?: number;
-  offsetCount?: number;
   arc?: { tilt?: number; skip?: boolean };
 }
 
 export interface EdgeOffsetStrategyContext {
-  graph: Graph;
-  edgeIndex?: GraphEdgeIndex;
-  positions: Float64Array;
   visibleNamespaces?: Set<string>;
 }
 
