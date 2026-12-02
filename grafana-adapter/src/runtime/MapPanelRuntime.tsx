@@ -558,7 +558,6 @@ export abstract class MapPanelRuntime<
         return;
       }
 
-      const annotationsPresenceChanged = this.hasAnnots !== Boolean(data.annotations?.length);
       this.hasAnnots = Boolean(data.annotations?.length);
       const nextGroups: Rule[] = [];
       let svgIconState;
@@ -622,7 +621,7 @@ export abstract class MapPanelRuntime<
         }
       }
       if (graphCommitted) {
-        this.onGraphReady(annotationsPresenceChanged, isCurrent, data);
+        this.onGraphReady(data);
       }
     });
   };
@@ -718,7 +717,7 @@ export abstract class MapPanelRuntime<
           notifyPanelEditor(this, layers, layers.length - 1);
         }
         if (graphCommitted) {
-          this.onGraphReady(true, isCurrent, this.props.data);
+          this.onGraphReady(this.props.data);
         }
       } catch (ex) {
         if ((ex as any)?.name === 'AbortError') {
@@ -801,14 +800,10 @@ export abstract class MapPanelRuntime<
 
   protected beforeGraphRefresh(): void {}
   protected onViewChanged(view: ViewState): void {}
-  protected onGraphReady(restart: boolean, isCurrent: () => boolean, data: PanelData): void {
-    if (restart) {
-      void this.runtimeSubscriptions
-        .start(this.getGrafanaRuntimeSubscriptionContext(data))
-        .catch((error) => console.error('Runtime subscriptions failed', error));
-    } else {
-      this.runtimeSubscriptions.onDataChange(this.getGrafanaRuntimeSubscriptionContext(data));
-    }
+  protected onGraphReady(data: PanelData): void {
+    void this.runtimeSubscriptions
+      .start(this.getGrafanaRuntimeSubscriptionContext(data))
+      .catch((error) => console.error('Runtime subscriptions failed', error));
   }
 
   private releaseStoreBindings: Array<() => void> = [];

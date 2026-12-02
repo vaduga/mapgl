@@ -14,72 +14,6 @@ function context(id: string): RuntimeSubscriptionContext {
   };
 }
 
-describe('RuntimeSubscriptionController', () => {
-  it('replays the latest data change received while subscriptions are starting', async () => {
-    let finishStart: ((subscription: RuntimeSubscription) => void) | undefined;
-    const onDataChange = jest.fn();
-    const provider: RuntimeSubscriptionProvider = {
-      id: 'async',
-      start: () =>
-        new Promise((resolve) => {
-          finishStart = resolve;
-        }),
-    };
-    const controller = new RuntimeSubscriptionController([provider]);
-    const start = controller.start(context('start'));
-
-    controller.onDataChange(context('first'));
-    const latest = context('latest');
-    controller.onDataChange(latest);
-    finishStart?.({ dispose: jest.fn(), onDataChange });
-    await start;
-
-    expect(onDataChange).toHaveBeenCalledTimes(1);
-    expect(onDataChange).toHaveBeenCalledWith(
-      expect.objectContaining({ graph: latest.graph, options: latest.options, signal: expect.any(AbortSignal) })
-    );
-  });
-
-  it('dispatches subsequent data changes immediately after startup', async () => {
-    const onDataChange = jest.fn();
-    const provider: RuntimeSubscriptionProvider = {
-      id: 'sync',
-      start: () => ({ dispose: jest.fn(), onDataChange }),
-    };
-    const controller = new RuntimeSubscriptionController([provider]);
-    await controller.start(context('start'));
-
-    const update = context('update');
-    controller.onDataChange(update);
-
-    expect(onDataChange).toHaveBeenCalledTimes(1);
-    expect(onDataChange).toHaveBeenCalledWith(
-      expect.objectContaining({ graph: update.graph, options: update.options, signal: expect.any(AbortSignal) })
-    );
-  });
-
-  it('drops queued data changes when disposed before startup completes', async () => {
-    let finishStart: ((subscription: RuntimeSubscription) => void) | undefined;
-    const onDataChange = jest.fn();
-    const provider: RuntimeSubscriptionProvider = {
-      id: 'async',
-      start: () =>
-        new Promise((resolve) => {
-          finishStart = resolve;
-        }),
-    };
-    const controller = new RuntimeSubscriptionController([provider]);
-    const start = controller.start(context('start'));
-
-    controller.onDataChange(context('queued'));
-    controller.dispose();
-    finishStart?.({ dispose: jest.fn(), onDataChange });
-    await start;
-
-    expect(onDataChange).not.toHaveBeenCalled();
-  });
-});
-
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((done) => {
@@ -104,33 +38,25 @@ it('does not start later providers after disposal during asynchronous startup', 
   expect(later).not.toHaveBeenCalled();
 });
 
-it('suppresses stale publication and invalidates pending annotation updates', async () => {
+it('suppresses publication from disposed subscriptions', async () => {
   let startup!: RuntimeSubscriptionContext;
-  const updates: RuntimeSubscriptionContext[] = [];
   const controller = new RuntimeSubscriptionController([
     {
       id: 'events',
       start: (value) => {
         startup = value;
-        return {
-          dispose: jest.fn(),
-          onDataChange: (value) => {
-            updates.push(value);
-          },
-        };
+        return { dispose: jest.fn() };
       },
     },
   ]);
   const input = context('panel');
+  const event = { type: 'live.node.metric.updated', nodeId: 'node', metric: 'metric', value: 7 } as const;
   await controller.start(input);
-  controller.onDataChange(input);
-  controller.onDataChange(input);
-  expect(updates[0].signal?.aborted).toBe(true);
-  expect(updates[1].signal?.aborted).toBe(false);
+  startup.publish(event);
+  expect(input.publish).toHaveBeenCalledWith(event);
   controller.dispose();
-  startup.publish({ type: 'live.node.metric.updated', nodeId: 'node', metric: 'metric', value: 7 });
-  expect(input.publish).not.toHaveBeenCalled();
-  expect(updates[1].signal?.aborted).toBe(true);
+  startup.publish(event);
+  expect(input.publish).toHaveBeenCalledTimes(1);
 });
 
 it('disposes successful providers when a later startup fails and can restart', async () => {

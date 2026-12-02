@@ -10,7 +10,7 @@ export interface GrafanaRuntimeSubscriptionContext extends CoreContext {
   readonly data?: PanelData;
   readonly eventBus?: EventBus;
 }
-export type GrafanaRuntimeSubscription = CoreSubscription<GrafanaRuntimeSubscriptionContext>;
+export type GrafanaRuntimeSubscription = CoreSubscription;
 export type GrafanaRuntimeSubscriptionProvider = CoreProvider<GrafanaRuntimeSubscriptionContext> & {
   readonly lifetime?: 'panel' | 'graph';
   readonly connectionKey?: (context: GrafanaRuntimeSubscriptionContext) => unknown;

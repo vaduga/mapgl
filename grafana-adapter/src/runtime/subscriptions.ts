@@ -105,10 +105,6 @@ export class GrafanaRuntimeSubscriptions {
     this.syncTransports(context);
     return this.controller.start(context);
   }
-  onDataChange(context: GrafanaRuntimeSubscriptionContext): void {
-    this.syncTransports(context);
-    this.controller.onDataChange(context);
-  }
   stopGraphSubscriptions(): void {
     this.controller.dispose();
   }

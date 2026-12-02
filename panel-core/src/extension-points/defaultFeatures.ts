@@ -21,12 +21,11 @@ import type {
 } from './contracts';
 import type { Edge, Graph, GraphEdgeIndex } from '../graph/main';
 import { inheritedShift } from '../graph/utils';
-import { noopRuntimeSubscriptionProvider } from './runtimeSubscriptions';
 
 export function createDefaultFeatureRegistry(): MapglFeatureRegistry {
   return {
     tooltipEdgeSections: [adjacentEdgeTooltipSectionContributor],
-    runtimeSubscriptionProviders: [noopRuntimeSubscriptionProvider],
+    runtimeSubscriptionProviders: [],
     namespaceProjectionStrategies: [defaultNamespaceProjectionStrategy],
     projectedEdgeVisibilityStrategies: [],
     edgeOffsetStrategies: [defaultEdgeOffsetStrategy],

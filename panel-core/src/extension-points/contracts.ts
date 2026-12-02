@@ -119,15 +119,14 @@ export interface RuntimeSubscriptionContext {
   publish(event: RuntimeUpdateEvent): void;
 }
 
-export interface RuntimeSubscription<C extends RuntimeSubscriptionContext = RuntimeSubscriptionContext> {
+export interface RuntimeSubscription {
   dispose(): void;
-  onDataChange?(context: C): void;
 }
 
 export interface RuntimeSubscriptionProvider<C extends RuntimeSubscriptionContext = RuntimeSubscriptionContext> {
   id: string;
   isEnabled?(context: C): boolean;
-  start(context: C): RuntimeSubscription<C> | Promise<RuntimeSubscription<C>>;
+  start(context: C): RuntimeSubscription | Promise<RuntimeSubscription>;
 }
 
 export interface NamespaceProjectionContext {
