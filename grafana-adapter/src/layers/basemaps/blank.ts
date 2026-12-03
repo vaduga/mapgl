@@ -55,7 +55,7 @@ export const orthoLayer: ExtendMapLayerRegistryItem<OrthoConfig> = {
         .addRadio({
           path: 'config.layoutEngine',
           name: 'Layout engine',
-          description: 'MSAGL: default. ELK: for coordinated cross-namespace flow',
+          description: 'MSAGL: default. ELK: experimental. Does not work well with bigger graphs',
           settings: {
             options: [
               { label: 'MSAGL', value: 'MSAGL' },

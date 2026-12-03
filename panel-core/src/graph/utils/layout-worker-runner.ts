@@ -1,4 +1,4 @@
-import { EdgeRoutingMode, GeomEdge, GeomGraph, Graph, layoutGeomGraph } from '@msagl/core';
+import { EdgeRoutingMode, GeomEdge, GeomGraph, Graph, layoutGeomGraph, type PlaneTransformation } from '@msagl/core';
 import {
   type LayoutArrowResult,
   type LayoutNodeSnapshot,
@@ -26,6 +26,15 @@ import {
 
 const SOURCE_ARROW_FLAG = 1;
 const TARGET_ARROW_FLAG = 2;
+
+class NamespaceLayoutGeometry extends GeomGraph {
+  override transform(matrix: PlaneTransformation): void {
+    super.transform(matrix);
+    // The parent layout uses this box to place the namespace. The cached box
+    // can still describe an earlier placement of its descendants.
+    this.boundingBox = this.calculateBoundsFromChildren();
+  }
+}
 
 export function getLayoutResult(request: LayoutRequest): LayoutResult {
   const { graph: layoutGraph, routing } = createIntegratedLayoutGraphWithFallback(request);
@@ -96,7 +105,11 @@ function createAndLayoutGraph(request: LayoutRequest, routingMode: EdgeRoutingMo
 }
 
 function buildGraphFromSnapshot(request: LayoutRequest): Graph {
-  const { rootGraph, graphs } = createGraphHierarchy(request.rootGraphId, request.graphs);
+  const { rootGraph, graphs } = createGraphHierarchy(
+    request.rootGraphId,
+    request.graphs,
+    (namespace) => new NamespaceLayoutGeometry(namespace)
+  );
   const nodes = new Map<string, SnapshotNode>();
   for (const item of request.nodes) {
     const parent = graphs.get(item.graphId);

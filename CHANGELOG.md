@@ -1,8 +1,8 @@
 # Changelog Mapgl
 
 ## 2.13.4
-- add Ctrl+drag rotation and a Fit view widget to the node graph. 
-- fix node graph arc orientation and use MSAGL’s native layout orientation.  
+- add Ctrl+drag rotation and a Fit view widget to the node graph.
+- fix node graph arc orientation and align MSAGL node and namespace layouts with the selected direction.
 Existing MSAGL graphs may appear vertically mirrored.
 
 ## 2.13.3

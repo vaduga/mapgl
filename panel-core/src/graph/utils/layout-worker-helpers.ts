@@ -77,7 +77,8 @@ export function configureLayout(
 
 export function createGraphHierarchy(
   rootGraphId: string,
-  snapshots: readonly LayoutGraphSnapshot[]
+  snapshots: readonly LayoutGraphSnapshot[],
+  createNamespaceGeometry: (graph: Graph) => GeomGraph = (graph) => new GeomGraph(graph)
 ): {
   rootGraph: Graph;
   graphs: Map<string, Graph>;
@@ -99,7 +100,7 @@ export function createGraphHierarchy(
     const graph = graphs.get(item.id);
     const parent = graphs.get(item.parentId);
     if (graph && parent) {
-      const box = new GeomGraph(graph);
+      const box = createNamespaceGeometry(graph);
       // Same margins as refreshGraphBoundsAfterLayout, so layout spaces boxes at their drawn size.
       box.margins = { left: NS_PADDING, top: NS_PADDING, bottom: NS_PADDING, right: NS_PADDING };
       GeomGraph.getGeom(parent).addNode(box);
