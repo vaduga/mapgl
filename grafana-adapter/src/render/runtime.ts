@@ -1,6 +1,6 @@
 import type { LegendItem } from '@vaduga/mapgl-core/components';
 import { DataHoverEvent, type EventBus, type GrafanaTheme2, type PanelData } from '@grafana/data';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { throttleTime } from 'rxjs';
 import type { GrafanaRuntimeSubscriptions } from '../runtime/subscriptions';
 
