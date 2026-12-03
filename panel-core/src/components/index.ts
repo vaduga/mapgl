@@ -9,3 +9,4 @@ export * from './Tooltips/tooltipEdgeSections';
 export * from './Geocoder/PositionTracker';
 export { Legend } from './Legend';
 export type { LegendItem } from './Legend';
+export { GraphFitWidget, type GraphFitWidgetProps } from './Widgets/GraphFitWidget';

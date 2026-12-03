@@ -29,7 +29,9 @@ export function getDimmedGraphLayers(layers: Layer[], opts: DimmedGraphLayerOpti
   const focusedEdgeId = opts instanceof Set ? undefined : opts.focusedEdgeId;
   return flattenDeckLayers(layers).map((layer) => {
     const custom = layer as Layer & { applyEdgeFocus?: (edgeId?: string | null) => Layer };
-    if (custom.applyEdgeFocus) return custom.applyEdgeFocus(focusedEdgeId);
+    if (custom.applyEdgeFocus) {return custom.applyEdgeFocus(focusedEdgeId);}
+    // Namespace boundary titles stay legible while unrelated graph content dims.
+    if (layer.id === 'text-bbox-labels') {return layer;}
     if ((layer?.id ?? '').startsWith('icon-cluster')) {
       return layer.clone({ opacity: 0.18 });
     }

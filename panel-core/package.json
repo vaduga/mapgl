@@ -27,6 +27,18 @@
       "import": "./dist/components/index.js",
       "default": "./dist/components/index.js"
     },
+    "./components/Widgets/GraphFitWidget": {
+      "development": "./src/components/Widgets/GraphFitWidget.ts",
+      "types": "./dist/components/Widgets/GraphFitWidget.d.ts",
+      "import": "./dist/components/Widgets/GraphFitWidget.js",
+      "default": "./dist/components/Widgets/GraphFitWidget.js"
+    },
+    "./components/Widgets/deck-widget-skin": {
+      "development": "./src/components/Widgets/deck-widget-skin.ts",
+      "types": "./dist/components/Widgets/deck-widget-skin.d.ts",
+      "import": "./dist/components/Widgets/deck-widget-skin.js",
+      "default": "./dist/components/Widgets/deck-widget-skin.js"
+    },
     "./data": {
       "development": "./src/data/index.ts",
       "types": "./dist/data/index.d.ts",

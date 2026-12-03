@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { FullscreenWidget, CompassWidget, LoadingWidget } from '@deck.gl/widgets';
-import { MapView, OrbitView, type Layer } from '@deck.gl/core';
+import { MapView, OrbitView, type Layer, type Widget } from '@deck.gl/core';
 import DeckGL, { type DeckGLRef } from '@deck.gl/react';
 import type { ViewState } from '../types';
 import type { GraphScene } from '../runtime/GraphScene';
@@ -64,25 +64,21 @@ export function MapglViewport({
     [isLogic, viewId, localViewState]
   );
 
-  const widgets: any = [
-    new FullscreenWidget({
-      id: 'myfull',
-      container: fullscreenContainer ?? undefined,
-      placement: 'top-right',
-      className: s.fullscreen,
-    }),
-  ];
-  if (isLogic) {
-    widgets.push(new GraphFitWidget({ id: 'graph-fit', viewId, _container: 'root', className: s.compass, scene }));
-  } else {
-    widgets.push(
-      new CompassWidget({
-        id: 'compass',
-        placement: 'top-right',
-        className: s.compass,
-      })
-    );
-  }
+  const [graphFit] = useState(() => new GraphFitWidget({ viewId: '3d-scene', scene, _container: 'root' }));
+  useLayoutEffect(() => {
+    graphFit.setProps({ scene, container: fullscreenContainer ?? undefined, className: s.fullscreen });
+  }, [graphFit, scene, fullscreenContainer, s.fullscreen]);
+  const widgets: Widget[] = isLogic
+    ? [graphFit]
+    : [
+        new FullscreenWidget({
+          id: 'myfull',
+          container: fullscreenContainer ?? undefined,
+          placement: 'top-right',
+          className: s.fullscreen,
+        }),
+        new CompassWidget({ id: 'compass', placement: 'top-right', className: s.compass }),
+      ];
   if (layoutInProgress) {
     widgets.push(
       new AutolayoutLoadingWidget({
@@ -103,7 +99,12 @@ export function MapglViewport({
       layers={renderedLayers}
       initialViewState={host?.controlled ? null : deckViewState}
       viewState={host?.controlled ? deckViewState : null}
-      onViewStateChange={host?.onViewStateChange}
+      onViewStateChange={(change) => {
+        if (isLogic) {
+          graphFit.onViewStateChange(change);
+        }
+        return host?.onViewStateChange?.(change);
+      }}
       onAfterRender={host?.onAfterRender ?? (() => {})}
       eventRecognizerOptions={{
         click: { interval: 0 },

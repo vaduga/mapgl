@@ -18,6 +18,15 @@ it('resets the graph orientation before fitting the current layout bounds', () =
   const viewportOptions = { id: viewId, width: 800, height: 600 };
 
   widget.onViewportChange(new OrbitViewport({ ...viewportOptions, ...initial }));
+  expect(button().ariaLabel).toBe('Enter Fullscreen');
+  widget.onViewStateChange({ viewId, viewState: initial, interactionState: {} });
+  expect(button().ariaLabel).toBe('Enter Fullscreen');
+  widget.onViewStateChange({
+    viewId,
+    viewState: initial,
+    oldViewState: { ...initial, rotationOrbit: 0 },
+    interactionState: { isRotating: true },
+  });
   expect(button().ariaLabel).toBe('Reset graph orientation');
   button().click();
   expect(setViewState).toHaveBeenLastCalledWith(viewId, {
@@ -39,5 +48,6 @@ it('resets the graph orientation before fitting the current layout bounds', () =
     viewId,
     expect.objectContaining({ target: [300, 250, 0], zoom: Math.log2((800 - 48) / 400 / 1.05) })
   );
+  expect(button().ariaLabel).toBe('Enter Fullscreen');
   widget.onRemove();
 });
