@@ -1,4 +1,5 @@
 import { getLayoutResult } from './layout-worker-runner';
+import { evalCurvePoint } from './layout-result';
 import type { LayoutRequest } from './layout-worker-types';
 
 // Three nodes inside a namespace, each connected to a peer outside it.
@@ -47,9 +48,31 @@ describe('layout worker runner', () => {
     const group = curveGroups!.find((g) => g.graphId === 'ns')!;
     group.edgeIndexes.forEach((edgeIndex, local) => {
       const first = group.edgeSegmentOffsets[local] * 8; // first control point of the first segment
-      const [x, y] = [group.controlPoints[first], group.controlPoints[first + 1]];
-      const dist = Math.hypot(x - positions[edgeIndex * 2], y - positions[edgeIndex * 2 + 1]);
-      expect(dist).toBeCloseTo(10, 0);
+      const sourcePosition = [positions[edgeIndex * 2], positions[edgeIndex * 2 + 1]];
+      const firstDist = Math.hypot(group.controlPoints[first] - sourcePosition[0], group.controlPoints[first + 1] - sourcePosition[1]);
+      const lastSegment = group.edgeSegmentOffsets[local + 1] - 1;
+      const lastT = group.segments[lastSegment * 2] + group.segments[lastSegment * 2 + 1];
+      const [lastX, lastY] = evalCurvePoint(group.types[lastSegment], group.controlPoints, lastSegment, lastT);
+      const targetDist = Math.hypot(lastX - positions[6], lastY - positions[7]);
+      expect(firstDist).toBeCloseTo(10, 0);
+      expect(targetDist).toBeCloseTo(10, 0);
     });
   });
+});
+
+it.each(['LR', 'RL', 'TB', 'BT'] as const)('uses %s inside a nested namespace', (direction) => {
+  const input = request();
+  input.direction = direction;
+  input.graphs.push({ id: 'nested', parentId: 'ns' });
+  input.nodes = input.nodes.slice(0, 3).map((node) => ({ ...node, graphId: 'nested' }));
+  input.edges = [
+    { id: 'ab', sourceId: 'a', sourceGraphId: 'nested', targetId: 'b', targetGraphId: 'nested' },
+    { id: 'bc', sourceId: 'b', sourceGraphId: 'nested', targetId: 'c', targetGraphId: 'nested' },
+  ];
+
+  const { positions } = getLayoutResult(input);
+  const axis = direction === 'LR' || direction === 'RL' ? 0 : 1;
+  const sign = direction === 'RL' || direction === 'TB' ? -1 : 1;
+  expect(sign * (positions[2 + axis] - positions[axis])).toBeGreaterThan(0);
+  expect(sign * (positions[4 + axis] - positions[2 + axis])).toBeGreaterThan(0);
 });

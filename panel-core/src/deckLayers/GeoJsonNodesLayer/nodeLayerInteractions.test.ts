@@ -179,8 +179,8 @@ describe('node shader and SVG interaction contract', () => {
     expect(circle.getDonutState(feature, { index: 0 })[0]).toBe(0);
   });
 
-  it('resolves the shader donut record for geo-mode nodes', () => {
-    const layer = createLayer({ isLogic: false });
+  it.each([false, true])('keeps gauge zero at 12 o’clock (isLogic=%s)', (isLogic) => {
+    const layer = createLayer({ isLogic });
     const circle = layer.props._subLayerProps['points-circle'];
 
     expect(circle.getDonutState(feature, { index: 0 })[0]).toBe(0);

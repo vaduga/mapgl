@@ -14,7 +14,7 @@ import {
 
 // ELK layered with INCLUDE_CHILDREN lays out the whole graph at once, so nodes inside a namespace box
 // take part in the left-to-right flow instead of being packed as separate components (MSAGL).
-// ELK and mapgl's graph view both have y pointing down, so coordinates pass through unchanged.
+// ELK uses screen coordinates, so reflect Y when publishing graph geometry.
 
 const BOX_TITLE = 22; // room above a box's nodes for its title
 const BEZIER = 1;
@@ -194,14 +194,14 @@ function toLayoutResult(request: LayoutRequest, laid: ElkNode, rootEdgeCoords = 
     const c = centre(nodeElkId(node.graphId, node.id));
     if (c) {
       positions[node.wasmId * 2] = c.x;
-      positions[node.wasmId * 2 + 1] = c.y;
+      positions[node.wasmId * 2 + 1] = -c.y;
     }
   }
 
   const graphs: LayoutGraphResult[] = request.graphs
     .map((graph) => {
       const box = boxes.get(graphElkId(graph.id));
-      return box && { id: graph.id, minX: box.x, minY: box.y, maxX: box.x + box.width, maxY: box.y + box.height };
+      return box && { id: graph.id, minX: box.x, minY: -(box.y + box.height), maxX: box.x + box.width, maxY: -box.y };
     })
     .filter((box): box is LayoutGraphResult => !!box);
 
@@ -245,17 +245,18 @@ function toLayoutResult(request: LayoutRequest, laid: ElkNode, rootEdgeCoords = 
       const last = points.length - 1;
       points[last] = moveTowards(points[last], points[last - 1], edge.targetArrowLength);
     }
+    const graphPoints = points.map(({ x, y }) => ({ x, y: -y }));
     const cornerRadius = Math.min(MAX_CORNER_RADIUS, request.nodeSeparation / 4);
     segmentsByEdge[index] =
       request.routing === 'Rectilinear'
-        ? roundedPolyline(points, cornerRadius)
-        : toSplineSegments(points, cornerRadius);
+        ? roundedPolyline(graphPoints, cornerRadius)
+        : toSplineSegments(graphPoints, cornerRadius);
     const flag = (edge.sourceArrowLength ? SOURCE_ARROW_FLAG : 0) | (edge.targetArrowLength ? TARGET_ARROW_FLAG : 0);
     if (flag) {
       arrowEdges.push(index);
       flags.push(flag);
-      sourceTips.push(sourceTip.x, sourceTip.y);
-      targetTips.push(targetTip.x, targetTip.y);
+      sourceTips.push(sourceTip.x, -sourceTip.y);
+      targetTips.push(targetTip.x, -targetTip.y);
     }
   });
 

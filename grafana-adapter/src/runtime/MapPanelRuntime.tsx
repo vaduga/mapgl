@@ -345,7 +345,7 @@ export abstract class MapPanelRuntime<
       const viewState = this.initMapView(options.view);
       if (viewState) {
         if (this.isLogic) {
-          viewState.rotationX = -90;
+          viewState.rotationX = 90;
         }
         this.setState({ viewState });
       }
@@ -611,11 +611,13 @@ export abstract class MapPanelRuntime<
       }
 
       if (!graphCommitted || this.graphViewportRefitRequired) {
-        const viewState = this.initMapView(this.normalizedOptions.view);
-        if (viewState) {
-          if (this.isLogic) {
-            viewState.rotationX = -90;
-          }
+        const fittedView = this.initMapView(this.normalizedOptions.view);
+        if (fittedView) {
+          // Deck only applies a new initial view when its values change. Two layouts
+          // can have the same fitted center and zoom while the user has rotated the camera.
+          const viewState = this.isLogic
+            ? { ...fittedView, rotationX: 90, rotationOrbit: 0, layoutFitSignature: this.graphViewportFitSignature }
+            : fittedView;
           this.setState({ viewState });
           this.onViewChanged(viewState);
         }
@@ -701,7 +703,7 @@ export abstract class MapPanelRuntime<
         const viewState = this.initMapView(options.view);
         if (viewState) {
           if (this.isLogic) {
-            viewState.rotationX = -90;
+            viewState.rotationX = 90;
           }
           if (!isCurrent()) {
             return;

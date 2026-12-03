@@ -1,5 +1,10 @@
 # Changelog Mapgl
 
+## 2.13.4
+- add Ctrl+drag rotation and a Fit view widget to the node graph. 
+- fix node graph arc orientation and use MSAGL’s native layout orientation.  
+Existing MSAGL graphs may appear vertically mirrored.
+
 ## 2.13.3
 - fix(ux): unify edge/tag/node group legends; filter out node groups of hidden data layers
 - fix: node groups ID collision when several data layers 

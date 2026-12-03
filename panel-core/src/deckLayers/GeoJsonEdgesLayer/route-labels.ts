@@ -267,9 +267,9 @@ function placeLabels(
   );
 }
 
-/** Arrow for a direction in the graph view (y points down). */
+/** Arrow for a direction in the graph view (y points up). */
 function arrow([dx, dy]: number[]): string {
-  return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? '→' : '←') : dy >= 0 ? '↓' : '↑';
+  return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? '→' : '←') : dy >= 0 ? '↑' : '↓';
 }
 
 function pathLength(path: number[][]): number {

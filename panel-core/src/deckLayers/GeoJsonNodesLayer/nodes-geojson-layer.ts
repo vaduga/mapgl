@@ -432,9 +432,8 @@ const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
         donutAtlas,
         getDonutState: (d, info) => [getNodeDonutRecord(d, info), 1, getNodeDonutGaugeValue(d, info)],
         getDonutGaugeOptions: getNodeDonutGaugeOptions,
-        // OrbitView rotates the graph plane so its local +Y points down on
-        // screen; MapView keeps local +Y pointing toward screen 12 o'clock.
-        gaugeCoordinateYSign: isLogic ? -1 : 1,
+        // At +90° in OrbitView, +Y points toward 12 o'clock, as it does in MapView.
+        gaugeCoordinateYSign: 1,
         sizeUnits: units,
         radiusUnits: units,
         visible: Circle,
@@ -593,7 +592,8 @@ const MainLabelTextLayer = (props) => {
     getText: (d: any) => d.properties?.style?.text ?? ' ',
     getPosition: (d: any) => {
       const yOffset = nodeCards ? 0 : (logicTextData.labelYOffset[d.pointIndex] ?? 0);
-      return [d.coordinates[0], d.coordinates[1] + yOffset];
+      // Graph coordinates point up, so move the label below the node.
+      return [d.coordinates[0], d.coordinates[1] - yOffset];
     },
     getSize: (d: any) => {
       const size = d.properties?.style?.textConfig?.fontSize;

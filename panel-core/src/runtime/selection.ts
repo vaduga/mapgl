@@ -67,7 +67,7 @@ export function selectionViewport(
     longitude: longitude!,
     latitude: latitude!,
     transitionDuration: 250,
-    rotationX: -90,
+    rotationX: 90,
     zoom,
     yZoom: zoom + 1,
     target: [longitude!, latitude!, isLogic ? 0 : zoom],

@@ -179,7 +179,7 @@ export const expandTooltip = (info: any, panel: any, dataClickProps: any) => {
         yZoom: expZoom + 1,
         transitionDuration: 250,
         maxPitch: 45 * 0.95,
-        rotationX: -90,
+        rotationX: 90,
         rnd: Math.random(), /// to trigger zoom in/out on repeat click the same cluster
       };
       setLocalViewState(newState as ViewState);

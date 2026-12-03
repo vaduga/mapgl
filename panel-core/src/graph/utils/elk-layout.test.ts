@@ -35,7 +35,7 @@ describe('ELK layout', () => {
     };
     const result = await getElkLayoutResult(input);
     const axis = direction === 'LR' || direction === 'RL' ? 0 : 1;
-    const sign = direction === 'RL' || direction === 'BT' ? -1 : 1;
+    const sign = direction === 'RL' || direction === 'TB' ? -1 : 1;
     expect(sign * (result.positions[2 + axis] - result.positions[axis])).toBeGreaterThan(0);
     expect(sign * (result.positions[4 + axis] - result.positions[2 + axis])).toBeGreaterThan(0);
   });

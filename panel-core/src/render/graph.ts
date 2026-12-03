@@ -663,7 +663,7 @@ export function buildPrimaryLayers(
         const [[minX, minY], [maxX], [, maxY]] = feature.geometry.coordinates[0];
         return {
           text: boxTitle(feature),
-          coordinates: [Math.min(minX, maxX) + 8, Math.min(minY, maxY) + 6], // y points down
+          coordinates: [Math.min(minX, maxX) + 8, Math.max(minY, maxY) - 6],
           color: boxStyle(feature, p).title,
         };
       });
