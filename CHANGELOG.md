@@ -3,7 +3,7 @@
 ## 2.13.4
 - add Ctrl+drag rotation and a Fit view widget to the node graph.
 - fix node graph arc orientation and align MSAGL node and namespace layouts with the selected direction.
-Existing MSAGL graphs may appear vertically mirrored.
+Existing MSAGL graphs may appear vertically mirrored, but cross namespace flow is proper now both for MSAGL/ELK.
 
 ## 2.13.3
 - fix(ux): unify edge/tag/node group legends; filter out node groups of hidden data layers
