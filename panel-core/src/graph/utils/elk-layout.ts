@@ -1,5 +1,5 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
-import type { ElkExtendedEdge, ElkNode, ElkPoint } from 'elkjs/lib/elk-api';
+import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 import { roundedPolyline } from './rounded-polyline';
 import { NS_PADDING } from '../../types/defaults';
 import { DEFAULT_LAYOUT_NODE_RADIUS } from './layout-geometry';
@@ -33,7 +33,7 @@ export async function getElkLayoutResult(request: LayoutRequest): Promise<Layout
   elk ??= createElk();
   if (request.compoundPorts?.size) {
     const laid = await elk.layout(buildElkGraph(request, true));
-    return { ...toLayoutResult(request, laid, true), nativeNamespacePorts: true };
+    return { ...toLayoutResult(request, laid), nativeNamespacePorts: true };
   }
   const laid = await elk.layout(buildElkGraph(request));
   return toLayoutResult(request, laid);
@@ -72,7 +72,8 @@ export function buildElkGraph(request: LayoutRequest, nativePorts = false): ElkN
       'elk.algorithm': 'layered',
       'elk.direction': DIRECTION[request.direction] ?? 'RIGHT',
       'elk.hierarchyHandling': nativePorts ? 'SEPARATE_CHILDREN' : 'INCLUDE_CHILDREN',
-      ...(nativePorts && { 'elk.json.edgeCoords': 'ROOT' }),
+      'elk.json.edgeCoords': 'ROOT',
+      'elk.json.shapeCoords': 'ROOT',
       'elk.edgeRouting': edgeRouting,
       ...spacing,
       'elk.spacing.componentComponent': String(request.nodeSeparation),
@@ -161,24 +162,18 @@ export function buildElkGraph(request: LayoutRequest, nativePorts = false): ElkN
   return root;
 }
 
-function toLayoutResult(request: LayoutRequest, laid: ElkNode, rootEdgeCoords = false): LayoutResult {
-  const offsets = new Map<string, Point>(); // absolute top-left of every ELK node
+function toLayoutResult(request: LayoutRequest, laid: ElkNode): LayoutResult {
   const boxes = new Map<string, Box>();
-  const walk = (node: ElkNode, parent: Point) => {
-    const at = { x: parent.x + (node.x ?? 0), y: parent.y + (node.y ?? 0) };
-    offsets.set(node.id, at);
-    boxes.set(node.id, { ...at, width: node.width ?? 0, height: node.height ?? 0 });
-    node.ports?.forEach((port) =>
-      boxes.set(port.id, {
-        x: at.x + (port.x ?? 0),
-        y: at.y + (port.y ?? 0),
-        width: port.width ?? 0,
-        height: port.height ?? 0,
-      })
-    );
-    node.children?.forEach((child) => walk(child, at));
+  const walk = (node: ElkNode) => {
+    boxes.set(node.id, {
+      x: node === laid ? 0 : (node.x ?? 0),
+      y: node === laid ? 0 : (node.y ?? 0),
+      width: node.width ?? 0,
+      height: node.height ?? 0,
+    });
+    node.children?.forEach(walk);
   };
-  walk(laid, { x: -(laid.x ?? 0), y: -(laid.y ?? 0) });
+  walk(laid);
 
   const centre = (id: string): Point | undefined => {
     const box = boxes.get(id);
@@ -226,9 +221,7 @@ function toLayoutResult(request: LayoutRequest, laid: ElkNode, rootEdgeCoords = 
     if (!laidEdge || !section) {
       return;
     }
-    const origin = offsets.get(rootEdgeCoords ? laid.id : (laidEdge.container ?? laid.id)) ?? { x: 0, y: 0 };
-    const abs = (p: ElkPoint): Point => ({ x: p.x + origin.x, y: p.y + origin.y });
-    const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(abs);
+    const points = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
     const sourceId = nodeElkId(edge.sourceGraphId, edge.sourceId);
     const targetId = nodeElkId(edge.targetGraphId, edge.targetId);
     // ELK ends edges on the node's box: right for cards, mapgl's circle needs them moved onto it.
