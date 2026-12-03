@@ -413,7 +413,6 @@
         ]
       },
       "options": {
-        "isEditable": true,
         "basemap": {
           "type": "blank",
           "name": "Basemap",
@@ -426,7 +425,6 @@
             "nodeSeparation": 20
           }
         },
-        "controls": {},
         "tooltip": {
           "mode": "details"
         },
@@ -438,16 +436,9 @@
           "zoom": 15
         },
         "common": {
-          "nsPrefix": "cmn",
-          "jitterPoints": false,
-          "locLabelName": "",
-          "isShowLegend": true,
           "isShowEdgeLegend": false,
           "isShowEdgeLabels": true,
-          "focusNamespace": "shop",
-          "isShowSwitcher": true,
-          "isMeters": false,
-          "hideDiagnostics": false
+          "focusNamespace": "shop"
         },
         "dataLayers": [
           {

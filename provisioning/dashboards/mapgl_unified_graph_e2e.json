@@ -66,12 +66,7 @@
           "type": "blank"
         },
         "common": {
-          "edgeRouting": "Splines",
-          "isMeters": false,
-          "isShowEdgeLegend": true,
-          "isShowLegend": true,
-          "isShowSwitcher": true,
-          "jitterPoints": false
+          "edgeRouting": "Splines"
         },
         "dataLayers": [
           {

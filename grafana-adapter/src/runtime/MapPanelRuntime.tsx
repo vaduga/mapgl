@@ -104,7 +104,7 @@ export abstract class MapPanelRuntime<
   protected get layoutBasemap() {
     const basemap = this.normalizedOptions.basemap;
     const config = basemap?.config;
-    if (!config) return basemap;
+    if (!config) {return basemap;}
     const { layoutEngine, nodeCards, edgeRouting, layoutDirection, layerSeparation, nodeSeparation } = config;
     return { ...basemap, config: { layoutEngine, nodeCards, edgeRouting, layoutDirection, layerSeparation, nodeSeparation } };
   }

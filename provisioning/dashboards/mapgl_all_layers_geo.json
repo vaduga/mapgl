@@ -133,15 +133,8 @@
         "common": {
           "edgeRouting": "Splines",
           "hideDiagnostics": true,
-          "isMeters": false,
-          "isShowEdgeLegend": true,
-          "isShowLegend": true,
-          "isShowSwitcher": true,
-          "jitterPoints": true,
-          "locLabelName": "",
-          "nsPrefix": "cmn"
+          "jitterPoints": true
         },
-        "controls": {},
         "dataLayers": [
           {
             "config": {

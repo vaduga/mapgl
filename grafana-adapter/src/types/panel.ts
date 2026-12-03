@@ -1,13 +1,7 @@
 import { FeatSource, Graph } from '@vaduga/mapgl-core/graph/main';
 import type { GraphFrameInstanceState } from '@vaduga/mapgl-core/graph/frame';
 
-type Units = [];
-
 import { LayerElement } from '../grafana_core/app/core/components/Layers/types';
-
-export interface ControlsOptions extends ControlsOptionsBase {
-  scaleUnits?: Units;
-}
 
 export interface MapLayerActions {
   selectLayer(uid: string): void;
@@ -50,23 +44,22 @@ export type LayoutEngineConfig = 'MSAGL' | 'ELK';
 export type LayoutDirectionConfig = 'TB' | 'LR' | 'BT' | 'RL';
 
 export interface Options {
-  isEditable: any;
+  isEditable?: boolean;
   basemap: ExtendMapLayerOptions; //ui.MapLayerOptions;
-  controls: ControlsOptions;
   //layers: Array<ExtendMapLayerOptions>;
   tooltip: TooltipOptions;
   view: MapViewConfig;
 
   /// my custom options
   common: {
-    nsPrefix: string;
-    jitterPoints: boolean;
-    locLabelName: string;
-    isShowLegend: boolean;
-    isShowEdgeLegend: boolean;
+    nsPrefix?: string;
+    jitterPoints?: boolean;
+    locLabelName?: string;
+    isShowLegend?: boolean;
+    isShowEdgeLegend?: boolean;
     isShowEdgeLabels?: boolean;
     focusNamespace?: string;
-    isShowSwitcher: boolean;
+    isShowSwitcher?: boolean;
     isMeters?: boolean;
     hideDiagnostics?: boolean;
   };
@@ -99,33 +92,6 @@ export const defaultMapViewConfig: Partial<MapViewConfig> = {
   lat: 0,
   zoom: 1,
 };
-
-export interface ControlsOptionsBase {
-  /**
-   * let the mouse wheel zoom
-   */
-  mouseWheelZoom?: boolean;
-  /**
-   * Lower right
-   */
-  showAttribution?: boolean;
-  /**
-   * Show debug
-   */
-  showDebug?: boolean;
-  /**
-   * Show measure
-   */
-  showMeasure?: boolean;
-  /**
-   * Scale options
-   */
-  showScale?: boolean;
-  /**
-   * Zoom (upper left)
-   */
-  showZoom?: boolean;
-}
 
 export interface TooltipOptions {
   mode: TooltipMode;

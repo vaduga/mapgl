@@ -116,17 +116,8 @@
           "type": "blank"
         },
         "common": {
-          "edgeRouting": "Splines",
-          "hideDiagnostics": false,
-          "isMeters": false,
-          "isShowEdgeLegend": true,
-          "isShowLegend": true,
-          "isShowSwitcher": true,
-          "jitterPoints": false,
-          "locLabelName": "",
-          "nsPrefix": "cmn"
+          "edgeRouting": "Splines"
         },
-        "controls": {},
         "dataLayers": [
           {
             "config": {
@@ -479,11 +470,9 @@
             "type": "markers"
           }
         ],
-        "isEditable": true,
         "tooltip": {
           "mode": "details"
         },
-        "updatesLog": false,
         "view": {
           "allLayers": true,
           "id": "coords",

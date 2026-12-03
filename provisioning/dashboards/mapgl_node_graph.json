@@ -129,18 +129,8 @@
         },
         "common": {
           "edgeRouting": "Rectilinear",
-          "focusNamespace": "",
-          "hideDiagnostics": false,
-          "isMeters": false,
-          "isShowEdgeLabels": false,
-          "isShowEdgeLegend": true,
-          "isShowLegend": true,
-          "isShowSwitcher": true,
-          "jitterPoints": false,
-          "locLabelName": "",
-          "nsPrefix": "cmn"
+          "focusNamespace": ""
         },
-        "controls": {},
         "dataLayers": [
           {
             "config": {
@@ -612,16 +602,8 @@
           "edgeRouting": "Splines",
           "focusNamespace": "",
           "hideDiagnostics": true,
-          "isMeters": false,
-          "isShowEdgeLabels": false,
-          "isShowEdgeLegend": true,
-          "isShowLegend": false,
-          "isShowSwitcher": true,
-          "jitterPoints": false,
-          "locLabelName": "",
-          "nsPrefix": "cmn"
+          "isShowLegend": false
         },
-        "controls": {},
         "dataLayers": [
           {
             "config": {

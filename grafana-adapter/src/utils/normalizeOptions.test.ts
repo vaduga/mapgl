@@ -34,7 +34,9 @@ describe('persistFreshPanelOptions', () => {
         }),
       })
     );
-    expect(normalized.common.hideDiagnostics).toBe(false);
+    expect(normalized).not.toHaveProperty('isEditable');
+    expect(normalized).not.toHaveProperty('controls');
+    expect(normalized.common).toEqual({ customOption: 'preserved' });
     expect(options.dataLayers).toEqual([]);
   });
 
@@ -100,6 +102,15 @@ describe('persistFreshPanelOptions', () => {
     });
 
     expect(normalized.common.hideDiagnostics).toBe(true);
+  });
+
+  it('accepts legacy controls but omits them from normalized options', () => {
+    const normalized = normalizeOptions({
+      controls: { showZoom: true },
+      dataLayers: [{ type: 'markers', name: 'existing layer', config: {} }],
+    });
+
+    expect(normalized).not.toHaveProperty('controls');
   });
 });
 describe('areMapViewConfigsEqual', () => {
