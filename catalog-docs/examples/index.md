@@ -14,7 +14,18 @@ api,db
 db,
 ```
 
-Mapgl draws two nodes connected by one link. For a geographic example, [configure location fields](../options/nodes-and-links.md#location-and-identity).
+Mapgl draws two nodes connected by one link.
+
+## Parallel and multi-hop links
+
+Configure **Vertex A** as `src`, **Vertex B** as `path`, and **Edge ID** as `edge_id`. Each node also needs its own row. The link rows are:
+
+| src | path | edge_id |
+| --- | --- | --- |
+| client | [client, gateway] | primary |
+| client | [client, gateway] | backup |
+| client | [client, gateway, service, database] | request |
+| service | [service, metrics] | telemetry |
 
 ## More input examples
 
