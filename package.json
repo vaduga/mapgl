@@ -16,14 +16,13 @@
     "core:pack": "node scripts/package-core.mjs",
     "core:check-isolation": "node scripts/check-core-isolation.mjs",
     "core:check-consumer": "node scripts/check-neutral-consumer.mjs",
-    "docs:serve": "plugin-docs-cli serve --port 3001 --reload",
-    "docs:validate": "plugin-docs-cli validate"
+    "docs:serve": "npx --yes @grafana/plugin-docs-cli@1.2.0 serve --port 3001 --reload",
+    "docs:validate": "npx --yes @grafana/plugin-docs-cli@1.2.0 validate"
   },
   "author": "Vadim Pyatakov",
   "license": "GPL-3.0",
   "devDependencies": {
     "@grafana/eslint-config": "^10.0.3",
-    "@grafana/plugin-docs-cli": "^1.2.0",
     "@grafana/plugin-e2e": "^4.1.1",
     "@grafana/plugin-meta-extractor": "^0.14.1",
     "@grafana/sign-plugin": "^3.3.3",
@@ -111,7 +110,9 @@
     "nanoid": "3.3.18",
     "source-map-js": "1.2.2",
     "@rc-component/slider": "1.1.1",
-    "react-window": "1.8.11"
+    "react-window": "1.8.11",
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.8",
+    "glob@>=9.0.0 <14.0.2": "^14.0.6"
   },
   "packageManager": "npm@12.2.3",
   "workspaces": [
