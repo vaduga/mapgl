@@ -1,13 +1,14 @@
-# Network maps: ELK layout, node cards and line labels
+---
+title: "Network map cards"
+description: "Configure a Kubernetes-style graph with namespace boxes, node cards, and line labels."
+sidebar_position: 1
+---
 
-An optional Kubernetes-aligned network map enhancements on top of the Node Graph ortho basemap:
-a layered layout across namespace boxes (nodes inside boxes follow the flow), nodes drawn as cards that
-show their numbers, and labels along each line that do not pile up.
+Use **Node Graph ortho** to draw a Kubernetes-style network map. ELK lays out nodes across namespace boxes, node cards display metrics, and routed line labels show values along the connections.
 
-![Network map with node cards (demo data)](src/img/screenshots/screenshot1.png)
+![Network map with node cards (demo data)](../img/network-map-cards.webp)
 
-The demo dashboard is `provisioning/dashboards/mapgl_network_cards.json` (TestData CSV, no
-datasource needed). It has the same seven frames a Prometheus-backed map returns.
+The [demo dashboard JSON](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_network_cards.json) uses TestData CSV. It has the same seven frames a Prometheus-backed map returns.
 
 ## What changes
 
@@ -15,9 +16,9 @@ datasource needed). It has the same seven frames a Prometheus-backed map returns
 |---|---|---|
 | ELK layered layout | Basemap: **Layout engine** = ELK (`basemap.config.layoutEngine: "ELK"`) | MSAGL |
 | Node cards | Basemap: **Node cards** (`basemap.config.nodeCards: true`) | off |
-| Template text | Style text: **Template** (`text.mode: "template"`, `text.fixed: "${field}…"`) | — |
+| Template text | Style text: **Template** (`text.mode: "template"`, `text.fixed: "${field}…"`) | |
 | Moving pulses on routed lines | Focused edges animate by default; **Edge labels and animation always on** animates all visible arrowed edges without focus, then narrows to focused edges | focused only |
-| Labels at both ends and in the middle of routed lines | arcStyle sideA / sideB text with `showStat2: true`, edgeStyle text | — |
+| Labels at both ends and in the middle of routed lines | arcStyle sideA / sideB text with `showStat2: true`, edgeStyle text | |
 
 ### ELK layout
 
@@ -29,7 +30,7 @@ spacing into boxes).
 
 A hub with many callers would put them all in one column, far taller than the panel is wide.
 The layering caps a column at `max(4, ceil(sqrt(nodes)))` nodes (Coffman-Graham), and node
-placement uses network simplex, so callers spread over a few columns.
+placement uses Brandes-Köpf, so callers spread over a few columns.
 
 ### Node cards
 
@@ -103,9 +104,3 @@ nodes in C, or merge makes a new node for each extra row.
 ```
 
 The demo dashboard holds the full panel JSON, including the overrides for units and colours.
-
-## Tests
-
-`npm run test:ci` covers the card box size, edges ending on card borders, hub spreading, label
-placement, stacking and declutter, and template text (`elk-layout.test.ts`,
-`layout-geometry.test.ts`, `route-labels.test.ts`, `text.test.ts`).

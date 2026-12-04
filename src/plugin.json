@@ -1,6 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/grafana/grafana/master/docs/sources/developers/plugins/plugin.schema.json",
   "type": "panel",
+  "docsPath": "catalog-docs",
   "name": "Mapgl",
   "id": "vaduga-mapgl-panel",
   "info": {

@@ -9,6 +9,8 @@ Mapgl Panel plugin dev environment
 
 ![Network map with node cards](src/img/screenshots/screenshot1.png)
 
+Read the [Mapgl panel documentation](catalog-docs/index.md) for configuration, data formats, and examples.
+
 ### Get started with provisioned dashboards
 
 1. Install dependencies

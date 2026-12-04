@@ -22,7 +22,7 @@ jobs:
       # exact ZIP that is uploaded as the release asset. Pin the action ref so
       # the catalog's provenance check sees the same supported build pipeline
       # on every release.
-      - uses: grafana/plugin-actions/build-plugin@build-plugin/v1.2.0
+      - uses: grafana/plugin-actions/build-plugin@build-plugin/v2.0.0
         with:
           policy_token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
           attestation: true

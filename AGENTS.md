@@ -6,11 +6,11 @@ You must read @./.config/AGENTS/instructions.md before doing changes.
 
 Read these project docs before making documentation changes or changing panel configuration behavior:
 
-- @./docs/documentation.md
-- @./docs/reference.md
+- @./catalog-docs/AGENTS.md
+- @./catalog-docs/options/index.md
+- @./catalog-docs/data-formats/index.md
 
-`docs/documentation.md` is the user-facing configuration guide.
-`docs/reference.md` is the exact behavior and data-model reference.
+Follow the linked topic pages for the exact behavior and data-model reference.
 
 ## File search
 

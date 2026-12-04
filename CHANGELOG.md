@@ -1,19 +1,21 @@
 # Changelog Mapgl
 
+## 2.13.5
+- catalog docs now appear at Grafana website catalog card
+
 ## 2.13.4
 - add Ctrl+drag rotation and a Fit view widget to the node graph.
-- fix node graph arc orientation and align MSAGL node and namespace layouts with the selected direction.
-Existing MSAGL graphs may appear vertically mirrored, but cross namespace flow is proper now both for MSAGL/ELK.
+- align MSAGL node and namespace layouts with the selected direction, fix node graph arc orientation.
+- subgraphs don't overlap anymore, cross namespace flow is proper both for MSAGL/ELK.     
+Existing MSAGL graphs may appear vertically mirrored. 
 
 ## 2.13.3
-- fix(ux): unify edge/tag/node group legends; filter out node groups of hidden data layers
+- node tag filtering, with per-group and shared legends
+- fix(ux): unify tag and node group legends; filter out node groups of hidden data layers
+- fix(ux): graph panning doesn't trigger Grafana side drawer in Edit mode
 - fix: node groups ID collision when several data layers 
 - node cards don't flicker on hover; ELK rounded edge corners
 - cross-namespace carriers and ports support in panel core interfaces
-
-## 2.13.2
-- node tag filtering, with per-group and shared legends
-- fix(ux): graph panning doesn't trigger Grafana side drawer in Edit mode
 
 ## 2.13.1
 - multi-select in node groups legend filter. Edges are hidden when either endpoint's group is hidden

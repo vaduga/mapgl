@@ -18,7 +18,7 @@ The Grafana plugin uses the separate `@vaduga/mapgl-grafana-adapter` package. An
 
 The public Perses adapter in `../mapgl-perses/perses-adapter` binds JSON sources and owns its controller/worker session. Both Grafana editions and Perses use the same core render session. Core does not reproduce native field-processing APIs.
 
-See [the standalone integration example](examples/neutral.ts) and [integration documentation](../docs/core-integration.md). Verification from the OSS repository:
+See [the standalone integration example](examples/neutral.ts) and [integration documentation](docs/core-integration.md). Verification from the OSS repository:
 
 ```sh
 npm run build --workspace @vaduga/mapgl-core

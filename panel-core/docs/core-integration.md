@@ -1,4 +1,6 @@
-# Core and Grafana integration
+# Core and host integration
+
+This guide describes the platform-neutral core and how host adapters, including the separate Grafana adapter, integrate with it. The Grafana-specific behavior described here belongs to the adapter, not to the core package.
 
 MapGL ships two public packages. `@vaduga/mapgl-core` contains platform-neutral graph, visual, runtime, interaction, and render code. `@vaduga/mapgl-grafana-adapter` contains native Grafana data binding, field processing, plugin construction, UI, services, and panel integration. OSS plugin shell consumes both; extension plugin shells may additionally register extended capabilities. The dependency direction is adapter to core. Public packages never depend on extension code.
 

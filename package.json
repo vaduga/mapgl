@@ -1,6 +1,6 @@
 {
   "name": "vaduga-mapgl-panel",
-  "version": "2.13.4",
+  "version": "2.13.5",
   "description": "Mapgl panel",
   "scripts": {
     "build": "rspack -c ./rspack.config.ts --env production",
@@ -15,12 +15,15 @@
     "sign": "sign-plugin",
     "core:pack": "node scripts/package-core.mjs",
     "core:check-isolation": "node scripts/check-core-isolation.mjs",
-    "core:check-consumer": "node scripts/check-neutral-consumer.mjs"
+    "core:check-consumer": "node scripts/check-neutral-consumer.mjs",
+    "docs:serve": "plugin-docs-cli serve --port 3001 --reload",
+    "docs:validate": "plugin-docs-cli validate"
   },
   "author": "Vadim Pyatakov",
   "license": "GPL-3.0",
   "devDependencies": {
     "@grafana/eslint-config": "^10.0.3",
+    "@grafana/plugin-docs-cli": "^1.2.0",
     "@grafana/plugin-e2e": "^4.1.1",
     "@grafana/plugin-meta-extractor": "^0.14.1",
     "@grafana/sign-plugin": "^3.3.3",
