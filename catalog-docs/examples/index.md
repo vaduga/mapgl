@@ -25,6 +25,7 @@ Configure **Vertex A** as `src`, **Vertex B** as `path`, and **Edge ID** as `edg
 | client | [client, gateway] | primary |
 | client | [client, gateway] | backup |
 | client | [client, gateway, service, database] | request |
+| gateway | [gateway, service] | upstream |
 | service | [service, metrics] | telemetry |
 
 ## More input examples
