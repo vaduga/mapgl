@@ -1,8 +1,33 @@
 import MapLibre, { AttributionControl } from '@vis.gl/react-maplibre';
 import React, { useMemo, type CSSProperties } from 'react';
+import { createClassicWorkerBootstrapSource } from '../workers/layoutWorker';
 import type { GeoBasemapProps } from './GeoBasemap';
 
 type GeoBasemapRendererProps = GeoBasemapProps & { attributionStyle: CSSProperties };
+
+const classicWorkerUrls = new Map<string, string>();
+
+function getMapLibreWorkerUrl(workerModuleUrl: string): string {
+  if (globalThis.origin !== 'null') {
+    return workerModuleUrl;
+  }
+
+  const cachedUrl = classicWorkerUrls.get(workerModuleUrl);
+  if (cachedUrl) {
+    return cachedUrl;
+  }
+
+  const source = createClassicWorkerBootstrapSource(workerModuleUrl);
+  const blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  // Grafana Pages runs the plugin app in an opaque-origin sandbox. Chrome
+  // rejects module workers started from Blob URLs there (see Chromium issue
+  // 40067939 and MapLibre GL JS PR #8912). The .cjs suffix selects MapLibre
+  // v6's classic-worker path, avoiding its data: worker path. Keep the Blob URL
+  // alive for worker-pool restarts.
+  const workerUrl = `${blobUrl}#maplibre-gl-worker.cjs`;
+  classicWorkerUrls.set(workerModuleUrl, workerUrl);
+  return workerUrl;
+}
 
 function GeoBasemapRenderer({ assets, attributionStyle, mapStyle, onLoad, style, viewState }: GeoBasemapRendererProps) {
   const mapLib = useMemo(
@@ -12,7 +37,7 @@ function GeoBasemapRenderer({ assets, attributionStyle, mapStyle, onLoad, style,
   return (
     <MapLibre
       mapLib={mapLib}
-      workerUrl={assets.workerUrl}
+      workerUrl={getMapLibreWorkerUrl(assets.workerUrl)}
       mapStyle={mapStyle}
       onLoad={onLoad}
       style={style}

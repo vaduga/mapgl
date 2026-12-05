@@ -1,7 +1,8 @@
 # Changelog Mapgl
 
 ## 2.13.5
-- catalog docs now appear at Grafana website catalog card
+- documentation in Grafana.com’s plugin catalog card tab
+- Grafana Cloud: unlock Mapgl’s Node graph and Geo views in Grafana Pages with classic Blob worker bootstraps
 
 ## 2.13.4
 - add Ctrl+drag rotation and a Fit view widget to the node graph.
