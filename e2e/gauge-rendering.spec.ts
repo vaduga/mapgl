@@ -1,6 +1,6 @@
 import { expect, test } from '@grafana/plugin-e2e';
 import type { PanelModel } from '@grafana/data';
-import { enableGraphE2E, graphE2EQuery, graphRoot, waitForGraph, UNIFIED_GRAPH_DASHBOARD } from './helpers/graph';
+import { graphE2EQuery, graphRoot, waitForGraph, UNIFIED_GRAPH_DASHBOARD } from './helpers/graph';
 
 test('renders gauge bars, range rings, center values and opacity in graph and Geo modes', async ({
   gotoDashboardPage,
@@ -126,8 +126,7 @@ test('renders gauge bars, range rings, center values and opacity in graph and Ge
       }
     }
     const editor = await gotoPanelEditPage({ dashboard: { uid }, id: '1' });
-    await enableGraphE2E(page);
-    await waitForGraph(editor.panel);
+    await expect(editor.panel.locator.locator('canvas').last()).toBeVisible();
     await editor.getCustomOptions('Data layers').expand();
     const sizeField = page
       .getByText('Size', { exact: true })

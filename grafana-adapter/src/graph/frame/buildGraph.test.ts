@@ -136,7 +136,7 @@ describe('snapshot to graph state builder', () => {
   it('builds routed units and GraphEdgeIndex entries from logical edges', async () => {
     const fixtures = createGraphCompatibilityFixtures();
     const snapshot = await normalize(fixtures.explicitUnits);
-    const state = success(buildGraphFromSnapshot(snapshot, { layerIndex: 3, wrap: 2 }));
+    const state = success(buildGraphFromSnapshot(snapshot, { layerIndex: 3, relationMetadata: { value: 2 } }));
 
     expect(
       Array.from({ length: state.edgeIndex.recordCount }, (_, ref) => [...state.edgeIndex.getRecordVertexView(ref)])
@@ -148,7 +148,7 @@ describe('snapshot to graph state builder', () => {
     expect(
       Array.from({ length: state.edgeIndex.recordCount }, (_, ref) => [
         state.edgeIndex.getRecordLayerIndex(ref),
-        state.edgeIndex.getRecordWrap(ref),
+        state.edgeIndex.getRecordMetadata(ref)?.value,
       ])
     ).toEqual([
       [3, 2],

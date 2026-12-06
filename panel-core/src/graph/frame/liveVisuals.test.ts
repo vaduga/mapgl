@@ -44,16 +44,12 @@ describe('live graph edge group synchronization', () => {
       units: [{ unitRef: 0, edges: [edge(source, overridden)] }],
       vertexRefs: [],
       layerIndex: 0,
-      wrap: 0,
-      nest: false,
     });
     edgeIndex.appendRecord({
       recordRef: 1,
       units: [{ unitRef: 1, edges: [edge(source, independent)] }],
       vertexRefs: [],
       layerIndex: 0,
-      wrap: 0,
-      nest: false,
     });
     edgeIndex.finalize();
 

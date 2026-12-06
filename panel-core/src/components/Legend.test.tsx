@@ -18,6 +18,8 @@ it('selects node groups and tags independently and toggles annotations without c
     features: [{ style: { group: groups[0] }, tags: ['first', 'second'] }] as unknown as typeof scene.render.features,
   });
 
+  scene.setReadiness(true);
+
   render(
     <Legend scene={scene} showNodeGroups annotationItem={{ label: 'Annotations' }} edgeItems={[{ label: '5' }]} />
   );

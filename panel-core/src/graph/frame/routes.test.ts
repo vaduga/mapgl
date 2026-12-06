@@ -58,7 +58,7 @@ it('renders and highlights a multi-hop relation with endpoint arrows and one adj
     edgeOffsetStrategies: [],
     isLogic: false,
     layerShift: {},
-    projection: { contractsHiddenNamespaces: false },
+    projection: {},
   } as any);
   expect(
     routed[graph.graph.id].map(({ edgeRef, lineId, edgeId, geometry }) => [

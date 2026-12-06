@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { extname, resolve, sep } from 'node:path';
 import { expect, test } from '@grafana/plugin-e2e';
 import { graphE2EQuery, readGraphSummary, UNIFIED_GRAPH_DASHBOARD, waitForGraph } from './helpers/graph';
 
@@ -9,18 +10,37 @@ test('lays out a graph when the layout worker is served from a different origin'
   readProvisionedDashboard,
 }) => {
   const workerSource = await readFile('dist/layout-worker.mjs');
+  const distRoot = resolve('dist');
   let workerRequests = 0;
-  const cdn = createServer((request, response) => {
-    if (request.url !== '/layout-worker.mjs') {
+  const cdn = createServer(async (request, response) => {
+    let assetPath: string;
+    try {
+      const requestPath = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
+      assetPath = resolve(distRoot, `.${decodeURIComponent(requestPath)}`);
+      if (!assetPath.startsWith(`${distRoot}${sep}`)) {
+        response.writeHead(404).end();
+        return;
+      }
+    } catch {
       response.writeHead(404).end();
       return;
     }
-    workerRequests++;
+
+    let body: Buffer;
+    try {
+      body = await readFile(assetPath);
+    } catch {
+      response.writeHead(404).end();
+      return;
+    }
+    if (assetPath.endsWith('/layout-worker.mjs')) {
+      workerRequests++;
+    }
     response.writeHead(200, {
-      'Content-Type': 'text/javascript',
+      'Content-Type': extname(assetPath) === '.wasm' ? 'application/wasm' : 'text/javascript',
       'Access-Control-Allow-Origin': '*',
     });
-    response.end(workerSource);
+    response.end(assetPath.endsWith('/layout-worker.mjs') ? workerSource : body);
   });
   await new Promise<void>((resolve) => cdn.listen(0, '127.0.0.1', resolve));
   try {

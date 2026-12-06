@@ -340,8 +340,7 @@ function graphBuildSignature(snapshot: GraphFrameSnapshot, options?: GraphBuildO
     snapshot.geometrySignature,
     createGraphBuildDataSignature(snapshot),
     options?.layerIndex ?? null,
-    options?.wrap ?? null,
-    options?.nest ?? null,
+    options?.relationMetadata ?? null,
     options?.layers ?? null,
   ]);
 }

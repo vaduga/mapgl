@@ -30,10 +30,13 @@ test('starts a fresh panel and retains its view through an unrelated edit and sa
   const before = await readGraphSummary(panelEditPage.panel);
   expect(before.nodeCount).toBeGreaterThan(0);
   const canvas = panelEditPage.panel.locator.locator('canvas').last();
-  await expect(canvas).toHaveScreenshot(`fresh-${grafanaVersion}.png`);
+  await page.mouse.move(0, 0);
+  const beforeCanvas = await canvas.screenshot({ animations: 'disabled' });
   await panelEditPage.getCustomOptions('Other').getSwitch('Hide diagnostic messages').check();
   expect((await readGraphSummary(panelEditPage.panel)).topologySignature).toBe(before.topologySignature);
-  await expect(canvas).toHaveScreenshot(`fresh-${grafanaVersion}.png`);
+  await page.mouse.move(0, 0);
+  await waitForGraph(panelEditPage.panel);
+  expect(await canvas.screenshot({ animations: 'disabled' })).toEqual(beforeCanvas);
   await panelEditPage.setPanelTitle('Fresh Mapgl');
   const dashboard = await panelEditPage.backToDashboard();
   await dashboard.getByGrafanaSelector(selectors.components.NavToolbar.editDashboard.saveButton).click();

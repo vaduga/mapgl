@@ -62,7 +62,7 @@ describe('markers graph pipeline adapter', () => {
       edgeIdField: 'edge',
       layoutSignature: 'layout:RL',
     });
-    expect(input.layers[0].graphOptions).toEqual({ layerIndex: 3, wrap: 2, nest: true });
+    expect(input.layers[0].graphOptions).toEqual({ layerIndex: 3 });
     expect(input.layers[0].visualConfig.style).toEqual(
       expect.objectContaining({
         color: expect.objectContaining({ fixed: 'red' }),

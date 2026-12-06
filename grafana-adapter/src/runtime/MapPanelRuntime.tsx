@@ -113,7 +113,10 @@ export abstract class MapPanelRuntime<
     return {};
   }
 
-  protected configureGraphInput(input: ReturnType<typeof createMarkersLayersPipelineInput>) {
+  protected configureGraphInput(
+    input: ReturnType<typeof createMarkersLayersPipelineInput>,
+    _layers: Parameters<typeof createMarkersLayersPipelineInput>[0]['layers']
+  ) {
     return input;
   }
 
@@ -483,21 +486,23 @@ export abstract class MapPanelRuntime<
       createGraphFrameViewState({ phase: 'loading', pending: true, acceptedState: this.graphState })
     );
 
+    const graphLayers = markerLayers.map((layer) => ({
+      layer: layer.options,
+      layerIndex: Math.max(0, layers.indexOf(layer) - 1),
+    }));
     let result: Awaited<ReturnType<GrafanaGraphPipeline['run']>>;
     try {
       result = await this.graphPipeline.run(
         this.configureGraphInput(
           createMarkersLayersPipelineInput({
             data,
-            layers: markerLayers.map((layer) => ({
-              layer: layer.options,
-              layerIndex: Math.max(0, layers.indexOf(layer) - 1),
-            })),
+            layers: graphLayers,
             theme: this.theme2,
             isLogic: this.isLogic,
             useMockData: this.useMockData,
             layoutSignature: createGraphLayoutSignature(this.layoutBasemap),
-          })
+          }),
+          graphLayers
         )
       );
     } catch (error) {
@@ -780,6 +785,7 @@ export abstract class MapPanelRuntime<
       positions: this.scene.render.positions,
       layoutGraphBounds: this.scene.render.graphBounds,
       layerShift: this.scene.layerShift,
+      resolveOwnerShift: this.scene.projection?.resolveOwnerShift,
       isLogic: this.isLogic,
     });
   }

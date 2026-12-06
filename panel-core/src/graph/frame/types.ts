@@ -161,6 +161,7 @@ export interface GraphLayerBuildOptions {
   readonly layerIndex?: number;
   readonly wrap?: number;
   readonly nest?: boolean;
+  readonly relationMetadata?: Readonly<Record<string, unknown>>;
 }
 
 export interface GraphBuildOptions extends GraphLayerBuildOptions {

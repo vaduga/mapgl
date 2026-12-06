@@ -29,14 +29,30 @@ type Box = { x: number; y: number; width: number; height: number };
 
 let elk: InstanceType<typeof ELK> | undefined;
 
-export async function getElkLayoutResult(request: LayoutRequest): Promise<LayoutResult> {
+interface ElkShape {
+  id: string;
+  width?: number;
+  height?: number;
+  x?: number;
+  y?: number;
+  layoutOptions?: Record<string, string>;
+}
+
+interface ElkGraphShape extends ElkShape {
+  children?: ElkGraphShape[];
+  ports?: ElkShape[];
+  edges?: { id: string; sources: string[]; targets: string[] }[];
+}
+
+export type PrepareElkGraph = (
+  root: ElkGraphShape,
+  graphs: ReadonlyMap<string, ElkGraphShape>,
+  nodeId: (graphId: string, id: string) => string
+) => void;
+
+export async function getElkLayoutResult(request: LayoutRequest, prepareGraph?: PrepareElkGraph): Promise<LayoutResult> {
   elk ??= createElk();
-  if (request.compoundPorts?.size) {
-    const laid = await elk.layout(buildElkGraph(request, true));
-    return { ...toLayoutResult(request, laid), nativeNamespacePorts: true };
-  }
-  const laid = await elk.layout(buildElkGraph(request));
-  return toLayoutResult(request, laid);
+  return toLayoutResult(request, await elk.layout(buildElkGraph(request, prepareGraph)));
 }
 
 /**
@@ -59,7 +75,7 @@ function createElk(): InstanceType<typeof ELK> {
   }
 }
 
-export function buildElkGraph(request: LayoutRequest, nativePorts = false): ElkNode {
+function buildElkGraph(request: LayoutRequest, prepareGraph?: PrepareElkGraph): ElkNode {
   const edgeRouting = request.routing === 'Rectilinear' ? 'ORTHOGONAL' : 'SPLINES';
   const padding = `[top=${NS_PADDING + BOX_TITLE},left=${NS_PADDING},bottom=${NS_PADDING},right=${NS_PADDING}]`;
   const spacing = {
@@ -71,7 +87,7 @@ export function buildElkGraph(request: LayoutRequest, nativePorts = false): ElkN
     layoutOptions: {
       'elk.algorithm': 'layered',
       'elk.direction': DIRECTION[request.direction] ?? 'RIGHT',
-      'elk.hierarchyHandling': nativePorts ? 'SEPARATE_CHILDREN' : 'INCLUDE_CHILDREN',
+      'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
       'elk.json.edgeCoords': 'ROOT',
       'elk.json.shapeCoords': 'ROOT',
       'elk.edgeRouting': edgeRouting,
@@ -115,23 +131,6 @@ export function buildElkGraph(request: LayoutRequest, nativePorts = false): ElkN
     if (!parent) {
       continue;
     }
-    const side = nativePorts && request.compoundPorts?.get(nodeKey(node.graphId, node.id));
-    if (side && parent !== root) {
-      const id = nodeElkId(node.graphId, node.id);
-      // ELK determines the ratio from the input dimensions, then applies it to the final box.
-      parent.width = 100;
-      parent.height = 100;
-      parent.layoutOptions!['elk.portConstraints'] = 'FIXED_RATIO';
-      (parent.ports ??= []).push({
-        id,
-        width: 0,
-        height: 0,
-        x: side === 'EAST' ? 100 : side === 'WEST' ? 0 : 50,
-        y: side === 'SOUTH' ? 100 : side === 'NORTH' ? 0 : 50,
-        layoutOptions: { 'elk.port.side': side },
-      });
-      continue;
-    }
     const size = (node.radius ?? DEFAULT_LAYOUT_NODE_RADIUS) * 2;
     if (request.cards && node.width && node.height) {
       parent.children!.push({ id: nodeElkId(node.graphId, node.id), width: node.width, height: node.height });
@@ -149,16 +148,14 @@ export function buildElkGraph(request: LayoutRequest, nativePorts = false): ElkN
     });
   }
   const known = new Set(request.nodes.map((node) => nodeElkId(node.graphId, node.id)));
-  const parents = new Map(nativePorts ? request.graphs.map((graph) => [graph.id, graph.parentId]) : []);
   request.edges.forEach((edge, index) => {
     const source = nodeElkId(edge.sourceGraphId, edge.sourceId);
     const target = nodeElkId(edge.targetGraphId, edge.targetId);
     if (source !== target && known.has(source) && known.has(target)) {
-      const ownerId = edge.sourceGraphId === edge.targetGraphId ? edge.sourceGraphId : parents.get(edge.sourceGraphId);
-      const owner = nativePorts && ownerId ? (graphs.get(ownerId) ?? root) : root;
-      (owner.edges ??= []).push({ id: `e${index}`, sources: [source], targets: [target] });
+      root.edges!.push({ id: `e${index}`, sources: [source], targets: [target] });
     }
   });
+  prepareGraph?.(root, graphs, nodeElkId);
   return root;
 }
 
@@ -171,6 +168,9 @@ function toLayoutResult(request: LayoutRequest, laid: ElkNode): LayoutResult {
       width: node.width ?? 0,
       height: node.height ?? 0,
     });
+    for (const port of node.ports ?? []) {
+      boxes.set(port.id, { x: port.x ?? 0, y: port.y ?? 0, width: port.width ?? 0, height: port.height ?? 0 });
+    }
     node.children?.forEach(walk);
   };
   walk(laid);

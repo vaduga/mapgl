@@ -9,14 +9,12 @@ import type {
   EdgeOffsetStrategyContext,
   EdgeRenderDecision,
   MapglFeatureRegistry,
-  NamespaceBoundaryContext,
-  NamespaceBoundaryRecord,
-  NamespaceProjectionResult,
+  SubgraphBoundaryContext,
+  SubgraphBoundaryRecord,
   TooltipEdgeRecord,
   TooltipEdgeSectionContributor,
 } from './contracts';
 import type { Edge, Graph, GraphEdgeIndex } from '../graph/main';
-import { inheritedShift } from '../graph/utils';
 
 export function createDefaultFeatureRegistry(): MapglFeatureRegistry {
   return {
@@ -87,10 +85,6 @@ function dedupeTooltipEdges(edges: Edge[]): Edge[] {
   });
 }
 
-export function usesContractedNamespaceEdges(projection?: NamespaceProjectionResult): boolean {
-  return Boolean(projection?.contractsHiddenNamespaces && !projection.hideUnanchoredCrossings);
-}
-
 type LayoutGraphBoundsLike = {
   minX: number;
   minY: number;
@@ -98,24 +92,24 @@ type LayoutGraphBoundsLike = {
   maxY: number;
 };
 
-export function getLayoutNamespaceBoundaries(
-  { graph, layoutGraphBounds, layerShift, applyLayerShift, includeRoot }: NamespaceBoundaryContext
-): NamespaceBoundaryRecord[] {
+export function getLayoutSubgraphBoundaries(
+  { graph, layoutGraphBounds, layerShift, resolveOwnerShift, includeRoot }: SubgraphBoundaryContext
+): SubgraphBoundaryRecord[] {
   if (!layoutGraphBounds) {
     return [];
   }
 
   const namespaces = (includeRoot ? [graph] : []).concat(Array.from(graph.subgraphsBreadthFirst()) as Graph[]);
-  return namespaces.reduce<NamespaceBoundaryRecord[]>((records, namespace) => {
+  return namespaces.reduce<SubgraphBoundaryRecord[]>((records, namespace) => {
     const bounds = layoutGraphBounds.get(namespace.id) as LayoutGraphBoundsLike | undefined;
     if (!bounds) {
       return records;
     }
 
-    const [dx, dy] = applyLayerShift ? inheritedShift(namespace.id, layerShift ?? {}) : [0, 0];
+    const [dx, dy] = resolveOwnerShift?.(namespace.id, layerShift ?? {}) ?? [0, 0];
 
     records.push({
-      namespace: namespace.id,
+      namespaceId: namespace.id,
       bounds: [bounds.minX + dx, bounds.minY + dy, bounds.maxX + dx, bounds.maxY + dy],
     });
     return records;

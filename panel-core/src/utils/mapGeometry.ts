@@ -1,5 +1,5 @@
 import type { Graph } from '../graph/main';
-import { getLayoutNamespaceBoundaries, type NamespaceBoundaryRecord } from '../extension-points/featureContracts';
+import { getLayoutSubgraphBoundaries, type SubgraphBoundaryRecord, type OwnerShiftResolver } from '../extension-points/featureContracts';
 export interface FitLayer {
   isBasemap?: boolean;
   options?: { name?: string };
@@ -38,6 +38,7 @@ type ViewportFitInput = {
   layers?: FitLayer[];
   layoutGraphBounds?: ReadonlyMap<string, unknown>;
   layerShift?: Record<string, [number, number]>;
+  resolveOwnerShift?: OwnerShiftResolver;
 };
 
 export type ViewExtentInput = ViewportFitInput & {
@@ -90,9 +91,9 @@ function getViewportFitBounds(
   layers: FitLayer[],
   positions: Float64Array,
   options: Pick<FitConfig, 'allLayers' | 'lastOnly' | 'layer'>,
-  namespaceBoundaries: NamespaceBoundaryRecord[] = []
+  subgraphBoundaries: SubgraphBoundaryRecord[] = []
 ): Bounds | undefined {
-  const namespaceBounds = combineBoundaryRecords(namespaceBoundaries);
+  const namespaceBounds = combineBoundaryRecords(subgraphBoundaries);
   if (namespaceBounds) {
     return namespaceBounds;
   }
@@ -101,7 +102,7 @@ function getViewportFitBounds(
   return getFeatureBounds(layerFeatures, positions);
 }
 
-function combineBoundaryRecords(records: NamespaceBoundaryRecord[]): Bounds | undefined {
+function combineBoundaryRecords(records: SubgraphBoundaryRecord[]): Bounds | undefined {
   if (!records.length) {
     return undefined;
   }
@@ -192,17 +193,17 @@ export function getLayerFitBounds(
 
 export function getLogicFitBounds(input: ViewportFitInput, visNamespaces: string[]): Bounds | undefined {
   const visibleNamespaces = new Set(visNamespaces);
-  const namespaceBoundaries = getLayoutNamespaceBoundaries({
+  const subgraphBoundaries = getLayoutSubgraphBoundaries({
     graph: input.graph,
     visibleNamespaces,
     layoutGraphBounds: input.layoutGraphBounds,
     layerShift: input.layerShift,
     padding: 0,
     includeRoot: true,
-    applyLayerShift: true,
+    resolveOwnerShift: input.resolveOwnerShift ?? ((id, shifts) => shifts[id] ?? [0, 0]),
   });
 
-  return getViewportFitBounds(input.layers ?? [], input.positions, { allLayers: true }, namespaceBoundaries);
+  return getViewportFitBounds(input.layers ?? [], input.positions, { allLayers: true }, subgraphBoundaries);
 }
 
 export function denormalizeZoom(isWebmercator: boolean, normalizedZoom: number): number {

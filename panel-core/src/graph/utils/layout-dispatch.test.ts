@@ -39,7 +39,12 @@ it('loads only the requested engine and shares an in-flight load', async () => {
   ready(runner);
   expect((await first).requestId).toBe(1);
   expect((await second).requestId).toBe(2);
-  await dispatch({ ...request, engine: 'ELK' });
+  const prepareElkGraph = jest.fn();
+  const elkRequest = { ...request, engine: 'ELK' } as const;
+  await dispatch(elkRequest, prepareElkGraph);
+  expect(runner).toHaveBeenLastCalledWith(elkRequest, prepareElkGraph);
+  await dispatch(elkRequest);
+  expect(runner).toHaveBeenLastCalledWith(elkRequest);
   expect(elk).toHaveBeenCalledTimes(1);
 });
 
@@ -75,6 +80,7 @@ it('ignores cancelled engine responses and settles pending work on disposal', as
       data: {
         requestId,
         routing: 'Splines',
+        metadata: { revision: requestId },
         positions: new Float64Array(4),
         graphs: [],
         arrows: {
@@ -87,7 +93,9 @@ it('ignores cancelled engine responses and settles pending work on disposal', as
     });
   reply(10);
   reply(11);
-  expect((await current)?.positions).toHaveLength(4);
+  const result = await current;
+  expect(result?.positions).toHaveLength(4);
+  expect(result?.metadata).toEqual({ revision: 11 });
   const pending = client.post({ ...request, requestId: 12 });
   client.dispose();
   expect(await pending).toBeUndefined();

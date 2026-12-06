@@ -585,12 +585,9 @@ export class PanelRenderSession {
     if (!key) {
       return;
     }
-    if (info.object?.namespaceCarrierId) {
-      return frame.prepared.geometry.namespaceCarriers?.some(
-        (carrier) => carrier.edgeId === key.id && carrier.namespaceSource === key.namespaceId
-      )
-        ? key
-        : undefined;
+    const validateFocus = info.object?.validateGraphFocus;
+    if (typeof validateFocus === 'function') {
+      return validateFocus(key, frame.prepared) ? key : undefined;
     }
     const current = this.controller.scene.render.graph;
     const graph = ([current, ...current.subgraphsBreadthFirst()] as Graph[]).find(

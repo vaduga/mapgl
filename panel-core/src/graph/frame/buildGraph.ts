@@ -45,13 +45,15 @@ function ensureNamespace(
   return parent;
 }
 
+type InsertedPathNode = { node: Node; outgoingEdgeSuffix: string };
+
 function createUnitEdges(
   snapshot: GraphFrameSnapshot,
   recordRef: number,
   unitRef: number,
   unitOffset: number,
   graphByNamespace: ReadonlyMap<string, Graph>,
-  expandHop?: (source: Node, target: Node, offset: number) => Node[]
+  expandHop?: (source: Node, target: Node, offset: number, ordinal: number) => InsertedPathNode[]
 ) {
   const { relations } = snapshot;
   const routeStart = relations.getUnitRouteStart(unitRef);
@@ -75,11 +77,12 @@ function createUnitEdges(
     }
     const previous = path.at(-1);
     if (previous) {
-      const ports = previous.parent !== node.parent ? (expandHop?.(previous, node, path.length - 1) ?? []) : [];
-      path.push(...ports);
       const hop = ordinal - 1;
-      for (let fragment = 0; fragment <= ports.length; fragment++) {
-        segmentSuffixes.push(fragment === 0 ? (hop === 0 ? '' : `--${hop}`) : `--hop-${hop}-port-${fragment}`);
+      const inserted = expandHop?.(previous, node, path.length - 1, hop) ?? [];
+      segmentSuffixes.push(hop === 0 ? '' : `--${hop}`);
+      for (const { node: intermediate, outgoingEdgeSuffix } of inserted) {
+        path.push(intermediate);
+        segmentSuffixes.push(outgoingEdgeSuffix);
       }
     }
     path.push(node);
@@ -105,7 +108,7 @@ function createUnitEdges(
         frameRefId: row.sourceKey,
         rowIndex: row.rowIndex,
       },
-      namespacePortPath: path.length !== nodeRefs.length,
+      expandedPath: path.length !== nodeRefs.length,
       arrowPlacement:
         path.length === 2 ? 'both' : segmentIndex === 0 ? 'start' : segmentIndex === path.length - 2 ? 'end' : 'none',
     });
@@ -120,7 +123,7 @@ type AddPathNode = (owner: Graph, id: string, data: Partial<NodeData>) => Node;
 export function buildGraphFromSnapshot(
   snapshot: GraphFrameSnapshot,
   options: GraphBuildOptions = {},
-  expandHop?: (source: Node, target: Node, layer: GraphBuildOptions | undefined, addNode: AddPathNode, unitRef: number, offset: number) => Node[]
+  expandHop?: (source: Node, target: Node, layer: GraphBuildOptions | undefined, addNode: AddPathNode, unitRef: number, offset: number, ordinal: number) => InsertedPathNode[]
 ): GraphStageResult<GraphBuiltState> {
   const graph = new Graph(CMN_NAMESPACE);
   const graphByNamespace = new Map<string, Graph>([[CMN_NAMESPACE, graph]]);
@@ -178,6 +181,9 @@ export function buildGraphFromSnapshot(
   };
 
   const edgeIndex = new GraphEdgeIndex();
+  const layerMetadata = options.layers?.map((layer) =>
+    layer.relationMetadata ? { ...options.relationMetadata, ...layer.relationMetadata } : options.relationMetadata
+  );
   for (let recordRef = 0; recordRef < snapshot.relations.recordCount; recordRef++) {
     const primaryRow = snapshot.relations.getRecordPrimaryRow(recordRef);
     const layerOptions = primaryRow.layerIndex !== undefined ? options.layers?.[primaryRow.layerIndex] : undefined;
@@ -195,7 +201,8 @@ export function buildGraphFromSnapshot(
               unitStart + unitOffset,
               unitOffset,
               graphByNamespace,
-              expandHop && ((source, target, offset) => expandHop(source, target, layerOptions, addNode, unitStart + unitOffset, offset))
+              expandHop && ((source, target, offset, ordinal) =>
+                expandHop(source, target, layerOptions, addNode, unitStart + unitOffset, offset, ordinal))
             )
           : [],
     }));
@@ -210,8 +217,7 @@ export function buildGraphFromSnapshot(
       units,
       vertexRefs: vertexIds,
       layerIndex: layerOptions?.layerIndex ?? options.layerIndex ?? 0,
-      wrap: layerOptions?.wrap ?? options.wrap ?? 0,
-      nest: layerOptions?.nest ?? options.nest ?? false,
+      metadata: layerMetadata?.[primaryRow.layerIndex ?? -1] ?? options.relationMetadata,
     });
     for (const { unitRef } of units) {
       edgeIndex.forEachUnitEdge(unitRef, (edge, edgeRef) => {

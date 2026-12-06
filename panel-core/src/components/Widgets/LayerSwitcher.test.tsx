@@ -27,13 +27,13 @@ function panel() {
 
 it('keeps the active projection when toggling a namespace', () => {
   const owner = panel();
-  owner.scene.publishProjection({ contractsHiddenNamespaces: true });
+  owner.scene.publishProjection({ projectOwner: (id) => id });
   const refresh = jest.fn(() => owner.scene.projection);
   render(<LayerSwitcher label="layers" bindings={owner} onRefresh={refresh} />);
   fireEvent.click(screen.getByRole('button', { name: 'layers' }));
 
   fireEvent.click(screen.getByRole('checkbox', { name: 'rack' }));
-  expect(owner.scene.projection?.contractsHiddenNamespaces).toBe(true);
+  expect(owner.scene.projection?.projectOwner).toEqual(expect.any(Function));
   expect(refresh.mock.results[0].value).toBe(owner.scene.projection);
 });
 

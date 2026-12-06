@@ -125,37 +125,41 @@ export interface RuntimeSubscriptionProvider<C extends RuntimeSubscriptionContex
   start(context: C): RuntimeSubscription | Promise<RuntimeSubscription>;
 }
 
+export type OwnerShiftResolver = (ownerId: string, shifts: Record<string, [number, number]>) => [number, number];
+
 export interface NamespaceProjectionResult {
-  /** Keep crossings eligible to terminate at a contracted namespace. */
-  contractsHiddenNamespaces?: boolean;
-  /** Keep ordinary namespace filtering when the graph has no port anchors. */
-  hideUnanchoredCrossings?: boolean;
+  resolveOwnerShift?: OwnerShiftResolver;
+  projectOwner?: (
+    ownerId: string,
+    visibleOwners: readonly string[],
+    allOwners: readonly string[]
+  ) => string;
 }
 
-export interface NamespaceBoundaryContext {
+export interface SubgraphBoundaryContext {
   graph: Graph;
   visibleNamespaces: Set<string>;
   layoutGraphBounds?: ReadonlyMap<string, unknown>;
   layerShift?: Record<string, [number, number]>;
   padding?: number;
   includeRoot?: boolean;
-  applyLayerShift?: boolean;
+  resolveOwnerShift?: OwnerShiftResolver;
 }
 
-export interface NamespaceBoundaryRecord {
-  namespace: string;
+export interface SubgraphBoundaryRecord {
+  namespaceId: string;
   bounds: [minX: number, minY: number, maxX: number, maxY: number];
 }
 
 export type TerminalArrowTips = { start?: Position; end?: Position };
 
-export type EdgeRenderDecisionType = 'visible' | 'offset' | 'reduced' | 'representative';
+export type EdgeRenderDecisionType = 'visible' | 'offset' | 'reduced';
 
 export interface EdgeRenderDecision {
   edge: Edge;
   type: EdgeRenderDecisionType;
-  representativeEdgeId?: string;
-  namespaceCarrierId?: string;
+  lineProperties?: Record<string, unknown>;
+  createOverlayLine?: (line: DeckLine, readLayoutRoute: () => Position[] | undefined) => DeckLine;
   coordinates?: [[number, number], [number, number]];
   arc?: { tilt?: number; skip?: boolean };
 }
@@ -179,7 +183,7 @@ export interface ClusterLayerProviderContext {
   graph: Graph;
   positions: Float64Array;
   visibleNamespaces?: Set<string>;
-  namespaceBoundaries?: NamespaceBoundaryRecord[];
+  subgraphBoundaries?: SubgraphBoundaryRecord[];
   annotations?: unknown;
   groupFilters?: { groupIndices: Uint8Array; activeGroups: Uint8Array; activeGroupIndexes: Uint8Array };
   layerProps?: unknown;

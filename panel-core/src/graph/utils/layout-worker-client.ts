@@ -1,4 +1,5 @@
 import { Graph } from '../structs/graph';
+import type { Node } from '@msagl/core';
 import { getNodeData } from '../structs/graphOps';
 import type { Edge } from '../structs/edge';
 import { getLayoutCardBox, getLayoutNodeBox, getLayoutNodeRadius, resolveLayoutArrowLengths } from './layout-geometry';
@@ -29,10 +30,11 @@ export interface GraphLayoutRequestInput {
   readonly graph: Graph;
   readonly positionsLength: number;
   readonly autolayout?: AutolayoutOptions;
+  readonly prepareNode?: (node: Node, snapshot: LayoutNodeSnapshot) => LayoutNodeSnapshot;
 }
 
 export interface GraphLayoutWorkerResult {
-  readonly updatedNamespaceGeometry?: true;
+  readonly metadata?: Readonly<Record<string, unknown>>;
   readonly placement?: LayoutRequest['fixedPlacement'];
   readonly engine?: LayoutEngineConfig;
   readonly routing: EdgeRoutingConfig;
@@ -108,7 +110,7 @@ export class LayoutWorkerClient {
           if ('positions' in data && 'arrows' in data) {
             pending.resolve({
               placement: pending.retainPlacement ? { layout: data, edgeKeys: pending.edgeKeys } : undefined,
-              updatedNamespaceGeometry: data.updatedNamespaceGeometry,
+              metadata: data.metadata,
               engine: data.engine,
               routing: data.routing,
               positions: data.positions,
@@ -217,7 +219,7 @@ export function createLayoutRequest(input: GraphLayoutRequestInput): LayoutReque
   const graph = input.graph;
   const graphs = collectGraphs(graph);
   const autolayout = input.autolayout ?? {};
-  const nodes = collectNodes(graph, autolayout.nodeCards ?? false);
+  const nodes = collectNodes(graph, autolayout.nodeCards ?? false, input.prepareNode);
   const edges = collectEdges(graph);
 
   return {
@@ -250,7 +252,7 @@ function collectGraphs(root: Graph): LayoutGraphSnapshot[] {
   }));
 }
 
-function collectNodes(root: Graph, cards: boolean): LayoutNodeSnapshot[] {
+function collectNodes(root: Graph, cards: boolean, prepareNode: GraphLayoutRequestInput['prepareNode']): LayoutNodeSnapshot[] {
   const nodes: LayoutNodeSnapshot[] = [];
   for (const graph of [root].concat(Array.from(root.subgraphsBreadthFirst() as Iterable<Graph>))) {
     for (const node of graph.shallowNodes as Iterable<any>) {
@@ -261,15 +263,14 @@ function collectNodes(root: Graph, cards: boolean): LayoutNodeSnapshot[] {
       if (!nodeData) {
         continue;
       }
-      nodes.push({
+      const snapshot: LayoutNodeSnapshot = {
         id: node.id,
         graphId: graph.id,
         wasmId: nodeData.wasmId,
-        namespacePort: nodeData.namespacePort,
-        ...(nodeData.namespacePortSide && { namespacePortSide: nodeData.namespacePortSide }),
-        radius: nodeData.namespacePort ? 0.01 : getLayoutNodeRadius(nodeData.feature?.style?.size),
+        radius: getLayoutNodeRadius(nodeData.feature?.style?.size),
         ...(cards ? getLayoutCardBox(nodeData.feature?.style) : getLayoutNodeBox(nodeData.feature?.style)),
-      });
+      };
+      nodes.push(prepareNode ? prepareNode(node, snapshot) : snapshot);
     }
   }
   return nodes;

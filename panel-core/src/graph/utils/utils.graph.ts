@@ -233,42 +233,6 @@ function getMidpoint(sourcePosition: Position, targetPosition: Position, isLogic
   return point.geometry.coordinates as [number, number];
 }
 
-function getContractedGraph(graphId: string, visibleNamespaces: readonly string[], allNameSpaces: readonly string[]) {
-  const currentParts = splitNsId(graphId);
-
-  const eligibleIds = visibleNamespaces.filter((id) => {
-    const parts = splitNsId(id);
-    return parts.length <= currentParts.length && parts.every((part, index) => part === currentParts[index]);
-  });
-
-  const allEligibleIds = allNameSpaces.filter((id) => {
-    const parts = splitNsId(id);
-    return parts.length <= currentParts.length && parts.every((part, index) => part === currentParts[index]);
-  });
-
-  if (!eligibleIds.length) {
-    return getNsPrefixes(graphId)[0];
-  }
-
-  const fallbackId = eligibleIds.reduce((best, id) => (splitNsId(id).length > splitNsId(best).length ? id : best));
-  const fallbackParts = splitNsId(fallbackId);
-
-  return (
-    allEligibleIds
-      .filter((item) => item.startsWith(fallbackId))
-      .find((id) => splitNsId(id).length === fallbackParts.length + 1) ?? fallbackId
-  );
-}
-
-function inheritedShift(id: string, layerShift: Record<string, [number, number]>) {
-  return getNsPrefixes(id).reduce<[number, number]>(
-    ([x, y], path) => {
-      const shift = layerShift[path];
-      return shift ? [x + shift[0], y + shift[1]] : [x, y];
-    },
-    [0, 0]
-  );
-}
 
 export {
   getEdgeArrowSize,
@@ -279,6 +243,4 @@ export {
   paraboloid,
   segregatePath,
   getMidpoint,
-  getContractedGraph,
-  inheritedShift,
 };

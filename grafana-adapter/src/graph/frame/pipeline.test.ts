@@ -373,13 +373,13 @@ describe('GrafanaGraphPipeline', () => {
     const changed = successful(
       await pipeline.run({
         ...input(frame),
-        layers: [{ ...input(frame).layers[0], graphOptions: { layerIndex: 2, wrap: 1 } }],
+        layers: [{ ...input(frame).layers[0], graphOptions: { layerIndex: 2, relationMetadata: { value: 1 } } }],
       })
     );
     const reused = successful(
       await pipeline.run({
         ...input(frame),
-        layers: [{ ...input(frame).layers[0], graphOptions: { layerIndex: 2, wrap: 1 } }],
+        layers: [{ ...input(frame).layers[0], graphOptions: { layerIndex: 2, relationMetadata: { value: 1 } } }],
       })
     );
 

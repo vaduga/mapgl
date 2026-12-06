@@ -1,4 +1,3 @@
-import { usesContractedNamespaceEdges } from '../extension-points/featureContracts';
 import { getTagAxes } from '../store/VisLayers';
 import type { BiColProps } from '../types';
 import { getNodeData } from '../graph/main';
@@ -24,7 +23,7 @@ const cache = new WeakMap<
 
 export function captureEffectiveVisibility(input: CapturedRenderInput): EffectiveVisibility {
   const vis = input.visibility;
-  const contracted = input.presentation.isRouted && usesContractedNamespaceEdges(input.projection);
+  const contracted = input.presentation.isRouted && Boolean(input.projection?.projectOwner);
   const key = JSON.stringify([
     vis.getLayerTree(),
     [...vis.getActiveGroups()],

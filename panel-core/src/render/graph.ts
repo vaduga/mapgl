@@ -9,10 +9,9 @@ import type { GraphFrameSnapshot } from '../graph/frame/types';
 import { getGraphNsLabel, getNodeData, type Graph, type Node, type Edge } from '../graph/main';
 import { getEdgesGeometry, type EdgeGeometryInput, type PreparedEdgeGeometry } from '../graph/utils/utils.graph-geom';
 import {
-  getLayoutNamespaceBoundaries,
-  usesContractedNamespaceEdges,
-  type NamespaceBoundaryRecord,
-  type NamespaceBoundaryContext,
+  getLayoutSubgraphBoundaries,
+  type SubgraphBoundaryRecord,
+  type SubgraphBoundaryContext,
 } from '../extension-points/featureContracts';
 import type { VisLayers } from '../store/VisLayers';
 import type { SelectedIndexes } from '../store/PointStore';
@@ -114,10 +113,9 @@ export interface RenderPreparationOptions {
   readonly positionState?: (input: CapturedRenderInput) => RenderPositionState | undefined;
   readonly edgeOffsetStrategies?: EdgeGeometryInput['edgeOffsetStrategies'];
   readonly resolveRoute?: EdgeGeometryInput['resolveRoute'];
-  readonly getBoundaries?: (context: NamespaceBoundaryContext) => NamespaceBoundaryRecord[];
-  readonly boundaries?: readonly NamespaceBoundaryRecord[];
+  readonly getBoundaries?: (context: SubgraphBoundaryContext) => SubgraphBoundaryRecord[];
+  readonly boundaries?: readonly SubgraphBoundaryRecord[];
   readonly includeRootBounds?: boolean;
-  readonly applyBoundaryShift?: boolean;
 }
 
 export function captureRenderInput(controller: PanelController, presentation: RenderPresentation): CapturedRenderInput {
@@ -183,13 +181,13 @@ function boxStyle(feature: BoundaryFeature, p: RenderPresentation) {
 
 export function createBoundaryCollection(
   input: CapturedRenderInput,
-  boundaries: readonly NamespaceBoundaryRecord[]
+  boundaries: readonly SubgraphBoundaryRecord[]
 ): BoundaryCollection {
   const graphs = new Map(input.graphs.slice(1).map((graph) => [graph.id, graph]));
   return {
     type: 'FeatureCollection',
     features: boundaries.flatMap((boundary) => {
-      const graph = graphs.get(boundary.namespace);
+      const graph = graphs.get(boundary.namespaceId);
       if (!graph) {
         return [];
       }
@@ -223,7 +221,7 @@ export interface PreparedGraphRender {
   readonly bounds: BoundaryCollection;
   readonly comments: readonly unknown[];
   readonly positionState?: RenderPositionState;
-  readonly namespaceBoundaries?: readonly NamespaceBoundaryRecord[];
+  readonly subgraphBoundaries?: readonly SubgraphBoundaryRecord[];
   readonly curveGroups?: EffectiveRenderState['curveGroups'];
 }
 
@@ -256,23 +254,22 @@ export function prepareGraphRender(
   const computedBoundaries =
     p.bounds && p.isLogic && input.ready
       ? (options.boundaries ??
-        (options.getBoundaries ?? getLayoutNamespaceBoundaries)({
+        (options.getBoundaries ?? getLayoutSubgraphBoundaries)({
           graph: render.graph,
           visibleNamespaces: new Set(visibility.getVisibleNamespaces()),
           layoutGraphBounds: render.graphBounds,
           layerShift: input.layerShift,
           includeRoot: options.includeRootBounds,
-          applyLayerShift: options.applyBoundaryShift,
         }))
       : [];
-  const boundaries = p.isRouted ? computedBoundaries : computedBoundaries.filter(({ namespace }) =>
-    visibility.getVisibleGraphNamespaces().includes(namespace)
+  const boundaries = p.isRouted ? computedBoundaries : computedBoundaries.filter(({ namespaceId }) =>
+    visibility.getVisibleGraphNamespaces().includes(namespaceId)
   );
   return {
     positionState,
     geometry,
     bounds: createBoundaryCollection(input, boundaries),
-    namespaceBoundaries: boundaries,
+    subgraphBoundaries: boundaries,
     comments: hidden ? [] : (render.commentFeatures ?? []),
     collections: buildGraphBinaryCollections({
       graphs: input.graphs,
@@ -518,7 +515,7 @@ export function buildPrimaryLayers(
     getSelectedIdxs: selectedIndexes,
     getVisLayers: input.visibility,
     presentationRevision,
-    usesRendererNamespaceFiltering: !p.isRouted || !usesContractedNamespaceEdges(input.projection),
+    usesRendererNamespaceFiltering: !p.isRouted || !input.projection?.projectOwner,
     positionTransform: positionState?.node,
     layerShift: input.layerShift,
     edgeIndex: input.render.edgeIndex,

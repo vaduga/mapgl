@@ -28,10 +28,6 @@ const identityKeys: IdentityKey[] = [
   'searchProps',
 ];
 
-const legacyLayerKeyByIdentity: Partial<Record<IdentityKey, string>> = {
-  edgeId: 'edgeIdField',
-  isNestEdges: 'isNestEdges',
-};
 const legacyLayerKeys = ['edgeIdField', 'isNestEdges', 'isWrapEdges', 'searchProperties'];
 const legacyConfigKeys = ['isNestEdges', 'vertexA_NS', 'vertexB_NS', 'nsSeparator'];
 
@@ -43,12 +39,14 @@ const getIdentityOption = (options: Record<string, any>, key: IdentityKey) => {
   if (key === 'wrapEdges') {
     return identity?.wrapEdges ?? options.isWrapEdges;
   }
+  if (key === 'isNestEdges') {
+    return identity?.isNestEdges ?? options.isNestEdges ?? options.config?.isNestEdges;
+  }
   if (identity && Object.prototype.hasOwnProperty.call(identity, key)) {
     return identity[key];
   }
-  const legacyLayerKey = legacyLayerKeyByIdentity[key];
-  if (legacyLayerKey && options[legacyLayerKey] !== undefined) {
-    return options[legacyLayerKey];
+  if (key === 'edgeId' && options.edgeIdField !== undefined) {
+    return options.edgeIdField;
   }
   return options.config?.[key];
 };

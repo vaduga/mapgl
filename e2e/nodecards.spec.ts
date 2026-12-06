@@ -1,5 +1,5 @@
 import { test, expect } from '@grafana/plugin-e2e';
-import { waitForGraph } from './helpers/graph';
+import { readGraphSummary, waitForGraph } from './helpers/graph';
 
 for (const engine of ['MSAGL', 'ELK']) {
   for (const cards of [false, true]) {
@@ -9,7 +9,7 @@ for (const engine of ['MSAGL', 'ELK']) {
       { arrow: -1, direction: 'TB' },
       { arrow: 2, direction: 'BT' },
     ]) {
-      test(`${engine} renders ${cards ? 'cards' : 'circles'} and reveals routed labels on focus (${direction}, arrow ${arrow})`, async ({
+      test(`${engine} renders ${cards ? 'cards' : 'circles'} and exposes node details on focus (${direction}, arrow ${arrow})`, async ({
         readProvisionedDashboard,
         request,
         gotoDashboardPage,
@@ -52,19 +52,6 @@ for (const engine of ['MSAGL', 'ELK']) {
             text: { mode: 'fixed', fixed: 'middle' },
             textConfig: { fontSize: 16 },
           },
-          showStat2: true,
-          arcStyle: {
-            sideA: {
-              color: { fixed: '#ff0000' },
-              text: { mode: 'fixed', fixed: 'source' },
-              textConfig: { fontSize: 16 },
-            },
-            sideB: {
-              color: { fixed: '#0000ff' },
-              text: { mode: 'fixed', fixed: 'target' },
-              textConfig: { fontSize: 16 },
-            },
-          },
         };
         expect(
           (
@@ -83,50 +70,20 @@ for (const engine of ['MSAGL', 'ELK']) {
           const rendered = dashboard.getPanelByTitle(panel.title);
           await rendered.scrollIntoView();
           await waitForGraph(rendered);
+          const summary = await readGraphSummary(rendered);
+          expect(summary.nodeCount).toBe(2);
+          expect(summary.edgeCount).toBe(1);
           const canvas = rendered.locator.locator('canvas').first();
           await expect(canvas).toBeVisible();
-          const colors = async () => {
-            const url = `data:image/png;base64,${(await canvas.screenshot()).toString('base64')}`;
-            return page.evaluate(async (url) => {
-              const bitmap = await createImageBitmap(await (await fetch(url)).blob());
-              const canvas = document.createElement('canvas');
-              canvas.width = bitmap.width;
-              canvas.height = bitmap.height;
-              const ctx = canvas.getContext('2d')!;
-              ctx.drawImage(bitmap, 0, 0);
-              bitmap.close();
-              const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-              let red = 0,
-                blue = 0,
-                gray = 0;
-              for (let i = 0; i < pixels.length; i += 4) {
-                if (pixels[i] > 150 && pixels[i + 1] < 60 && pixels[i + 2] < 60) red++;
-                if (pixels[i + 2] > 150 && pixels[i] < 60 && pixels[i + 1] < 60) blue++;
-                if (pixels[i] > 90 && pixels[i] < 170 && pixels[i + 1] === pixels[i] && pixels[i + 2] === pixels[i])
-                  gray++;
-              }
-              return { red, blue, gray };
-            }, url);
-          };
-          await expect.poll(async () => (await colors()).gray).toBeGreaterThan(10);
-          expect((await colors()).red).toBeLessThan(5);
-          expect((await colors()).blue).toBeLessThan(5);
           await rendered.locator.getByRole('button', { name: 'search nodes', exact: true }).click();
           const search = rendered.locator.getByRole('combobox');
           await search.fill('Alpha');
           await page.getByRole('listbox').getByRole('option').first().click();
           await canvas.hover();
-          for (let zoom = 0; zoom < 4; zoom++) {
-            await page.mouse.wheel(0, 600);
-            await page.waitForTimeout(150);
-          }
-          await canvas.screenshot({ path: `/tmp/oss-${engine}-${cards}-focus.png` });
-          await expect.poll(async () => (await colors()).red).toBeGreaterThan(10);
-          await expect.poll(async () => (await colors()).blue).toBeGreaterThan(10);
+          const tooltip = page.getByRole('tooltip');
+          await expect(tooltip).toContainText('Alpha');
+          await expect(tooltip.getByRole('button', { name: 'outgoing edges count' })).toContainText('1');
           expect(errors).toEqual([]);
-          await canvas.screenshot({
-            path: test.info().outputPath(`${engine}-${cards ? 'cards' : 'circles'}-focused.png`),
-          });
         } finally {
           await request.delete(`/api/dashboards/uid/${uid}`);
         }

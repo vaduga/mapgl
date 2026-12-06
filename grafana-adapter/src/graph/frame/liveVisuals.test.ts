@@ -38,16 +38,12 @@ describe('live graph visual synchronization', () => {
       units: [{ unitRef: 0, edges: [edge('outgoing', source, other, outgoing)] }],
       vertexRefs: [],
       layerIndex: 0,
-      wrap: 0,
-      nest: false,
     });
     edgeIndex.appendRecord({
       recordRef: 1,
       units: [{ unitRef: 1, edges: [edge('incoming', other, source, incoming)] }],
       vertexRefs: [],
       layerIndex: 0,
-      wrap: 0,
-      nest: false,
     });
     edgeIndex.finalize();
     const annotations = [

@@ -3,8 +3,6 @@ export {
   getArrowAngles,
   getEdgeArrowSize,
   getEdgeArrowLength,
-  getContractedGraph,
-  inheritedShift,
   splitNsId,
   joinNsParts,
   getNsPrefixes,

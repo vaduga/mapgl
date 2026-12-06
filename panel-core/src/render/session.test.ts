@@ -168,7 +168,7 @@ it.each(['visual', 'visibility', 'projection', 'resource', 'edge-index'])(
     } else if (change === 'visibility') {
       controller.scene.replaceVisibility(controller.scene.visibility.snapshot());
     } else if (change === 'projection') {
-      controller.scene.publishProjection({ contractsHiddenNamespaces: true });
+      controller.scene.publishProjection({ projectOwner: (id) => id });
     } else if (change === 'resource') {
       controller.scene.invalidatePresentation();
     } else {
@@ -585,8 +585,8 @@ it('supports multi-layer namespaces, repeated routes and rich symbols through th
   }));
   const prepared = prepareGraphRender(input, {
     boundaries: [
-      { namespace: 'site.one', bounds: [0, 0, 30, 40] },
-      { namespace: 'site.two', bounds: [40, 0, 60, 20] },
+      { namespaceId: 'site.one', bounds: [0, 0, 30, 40] },
+      { namespaceId: 'site.two', bounds: [40, 0, 60, 20] },
     ],
   });
   expect(prepared.collections).toHaveLength(1);

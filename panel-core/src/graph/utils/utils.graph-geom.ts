@@ -7,10 +7,9 @@ import { BiColProps, CoordRef, DeckLine } from '../../types/index';
 import { CoordsConvert } from './utils.turf';
 import {
   getEdgeRenderDecisions,
-  usesContractedNamespaceEdges,
   type EdgeRenderDecision,
 } from '../../extension-points/featureContracts';
-import { getArrowAngles, getEdgeTerminals, getContractedGraph, segregatePath } from './utils.graph';
+import { getArrowAngles, getEdgeTerminals, segregatePath } from './utils.graph';
 import { resolveLayoutArrowLengths } from './layout-geometry';
 import { isCoordinateToken } from '../frame/packedRelations';
 
@@ -50,7 +49,7 @@ export interface EdgeGeometryInput {
 }
 
 function getIndexedRoute(input: EdgeGeometryInput, edge: Edge) {
-  if (input.isLogic && edge.data?.namespacePortPath) {
+  if (input.isLogic && edge.data?.expandedPath) {
     const [start, end] = input.edgeIndex.getUnitRange(edge.data.unitRef);
     const nodes = [input.edgeIndex.getEdge(start).source];
     for (let ref = start; ref < end; ref++) {
@@ -96,7 +95,7 @@ export interface EdgeRenderIndex {
 /** Packed edge references map to indexes in this candidate, never to graph metadata. */
 export interface PreparedEdgeGeometry {
   readonly routed: Record<string, DeckLine[]>;
-  readonly namespaceCarriers?: readonly DeckLine[];
+  readonly overlayLines?: readonly DeckLine[];
   readonly arcs: Record<string, any[]>;
   readonly mappings: ReadonlyArray<EdgeRenderIndex | undefined>;
 }
@@ -105,14 +104,15 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
   const mappings: Array<EdgeRenderIndex | undefined> = new Array(input.edgeIndex.edgeCount);
   const skippedEdges = new Set<number>();
   const geomOverride: Map<number, Position[]> = new Map();
-  const namespaceCarriers: DeckLine[] = [];
+  const overlayLines: DeckLine[] = [];
   const renderDecisions: Map<number, EdgeRenderDecision> = new Map();
   const arcDecisions: Map<number, NonNullable<EdgeRenderDecision['arc']>> = new Map();
   const graphEdgeIndex = input.edgeIndex;
 
   const visibleNamespaces = input.visibleNamespaces;
   const logicalArcs = input.isLogic && input.isRouted === false;
-  const contractsHiddenNamespaces = !logicalArcs && usesContractedNamespaceEdges(input.projection);
+  const projectOwner = input.projection?.projectOwner;
+  const contractsHiddenNamespaces = !logicalArcs && projectOwner !== undefined;
   const arcsFeatures: Record<string, any[]> = {};
   const features: Record<string, DeckLine[]> = {};
 
@@ -211,10 +211,10 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
         isTarContracted = true;
       }
       const srcProjectionNamespace = isSrcContracted
-        ? getContractedGraph(edgeSrcGraph.id, visibleNamespaces, allNamespaces)
+        ? projectOwner?.(edgeSrcGraph.id, visibleNamespaces, allNamespaces)
         : edgeSrcGraph.id;
       const tarProjectionNamespace = isTarContracted
-        ? getContractedGraph(edgeTarGraph.id, visibleNamespaces, allNamespaces)
+        ? projectOwner?.(edgeTarGraph.id, visibleNamespaces, allNamespaces)
         : edgeTarGraph.id;
       if (
         (isSrcContracted && isTarContracted && srcProjectionNamespace &&
@@ -309,6 +309,17 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       if (input.transformCoordinates) {
         ({ coordinates, arrowTips } = input.transformCoordinates(edgeSrcGraph.id, coordinates, arrowTips));
       }
+      const properties = {
+        ...(dataRecord ?? {}),
+        ...(edgeData?.labelGroup !== undefined && {
+          labelGroup: edgeData.labelGroup,
+          labelGroupOrder: edgeData.labelGroupOrder,
+        }),
+        locName,
+        segrPath,
+        ...(arrowAngles ? { arrowAngles } : {}),
+        ...(Object.keys(arrowTips).length ? { arrowTips } : {}),
+      };
       const newFeature: DeckLine = {
         edgeRef,
         namespaceSource: srcProjectionNamespace ?? edgeSrcGraph.id,
@@ -322,38 +333,14 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
           coordinates,
         },
         rowIndex: dataRecord?.rowIndex,
-        properties: {
-          ...(dataRecord ?? {}),
-          ...(edgeData?.labelGroup !== undefined && {
-            labelGroup: edgeData.labelGroup,
-            labelGroupOrder: edgeData.labelGroupOrder,
-          }),
-          locName,
-          segrPath,
-          ...(renderDecision
-            ? {
-                edgeRenderDecisionType: renderDecision.type,
-                representativeEdgeId: renderDecision.representativeEdgeId,
-              }
-            : {}),
-          ...(arrowAngles ? { arrowAngles } : {}),
-          ...(Object.keys(arrowTips).length ? { arrowTips } : {}),
-        },
+        properties: renderDecision?.lineProperties ? { ...properties, ...renderDecision.lineProperties } : properties,
       };
 
-      if (input.isLogic && renderDecision?.namespaceCarrierId) {
-        const route = getLayoutTerminalGeometry(edge, input, true);
-        const carrierCoordinates = route
-          ? (input.transformCoordinates?.(edgeSrcGraph.id, route, {}).coordinates ?? route)
-          : coordinates;
-        namespaceCarriers.push({
-          ...newFeature,
-          edgeId: renderDecision.namespaceCarrierId,
-          namespaceCarrierId: renderDecision.namespaceCarrierId,
-          skip: false,
-          hideArrowheads: true,
-          geometry: { type: 'LineString', coordinates: carrierCoordinates },
-        });
+      if (input.isLogic && renderDecision?.createOverlayLine) {
+        overlayLines.push(renderDecision.createOverlayLine(newFeature, () => {
+          const route = getLayoutTerminalGeometry(edge, input, true);
+          return route && (input.transformCoordinates?.(edgeSrcGraph.id, route, {}).coordinates ?? route);
+        }));
       }
 
       graphFeatures.push(newFeature);
@@ -361,7 +348,7 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
 
       if (isFirst) {
         arcSourceNamespace = newFeature.namespaceSource!;
-        srcFeatureProps = newFeature.properties;
+        srcFeatureProps = logicalArcs ? properties : newFeature.properties;
         sourcePosition = arrowTips.start && !isContracted ? arrowTips.start : coordinates[0];
       }
 
@@ -381,13 +368,12 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       };
       arcSourceNamespace = srcGraph.id;
       arcTargetNamespace = tarGraph.id;
-      const hadContractedTerminal = Boolean(usesContractedNamespaceEdges(input.projection) &&
+      const hadContractedTerminal = Boolean(input.projection?.projectOwner &&
         (!visibleNamespaces.includes(srcGraph.id) || !visibleNamespaces.includes(tarGraph.id)));
       if (!sourcePosition || hadContractedTerminal) sourcePosition = nodePosition(source, arcSourceNamespace);
       if (!targetPosition || hadContractedTerminal) targetPosition = nodePosition(target, arcTargetNamespace);
-      const { representativeEdgeId, ...properties } = srcFeatureProps as Partial<BiColProps> & { representativeEdgeId?: string };
       srcFeatureProps = {
-        ...properties,
+        ...srcFeatureProps,
         segrPath: sourcePosition && targetPosition
           ? segregatePath([source, target], [sourcePosition, targetPosition], () => source, () => target)[0]
           : undefined,
@@ -446,7 +432,7 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       }),
     };
   });
-  return { routed: features, arcs: arcsFeatures, mappings, ...(namespaceCarriers.length && { namespaceCarriers }) };
+  return { routed: features, arcs: arcsFeatures, mappings, ...(overlayLines.length && { overlayLines }) };
 }
 
 function applyEdgeRenderDecisions({

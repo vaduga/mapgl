@@ -177,9 +177,9 @@ describe('graph frame interaction identity', () => {
     const state = await graphState(fixtures.explicitUnits);
     const setTooltipObject = jest.fn();
     const setHoverInfo = jest.fn();
-    const select = jest.fn();
+    const selectElement = jest.fn();
     const panel = {
-      controller: { selectAndNavigate: select },
+      controller: { selectElement, selectAndNavigate: jest.fn() },
       scene: {
         render: { graph: state.graph.graph, features: state.features, edgeIndex: state.graph.edgeIndex },
         baseline: { snapshot: state.snapshot, graph: { state: state.graph } },
@@ -235,7 +235,7 @@ describe('graph frame interaction identity', () => {
       })
     );
 
-    select.mockClear();
+    selectElement.mockClear();
     expandTooltip(
       {
         picked: true,
@@ -246,13 +246,11 @@ describe('graph frame interaction identity', () => {
       panel,
       props
     );
-    expect(select).toHaveBeenCalledWith(
-      expect.objectContaining({
-        nodeId: edge.source.id,
-        namespaceId: state.graph.graph.id,
-        edgeId: edge.id,
-      })
-    );
+    expect(selectElement).toHaveBeenCalledWith({
+      kind: 'edge',
+      id: edge.id,
+      namespaceId: state.graph.graph.id,
+    });
   });
 
   it('resolves graph-scoped data links while retaining original row fields', async () => {

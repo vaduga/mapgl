@@ -12,8 +12,7 @@ export interface GraphEdgeIndexRecordInput {
   readonly units: readonly GraphEdgeIndexUnitInput[];
   readonly vertexRefs: ReadonlyArray<number | undefined>;
   readonly layerIndex: number;
-  readonly wrap: number;
-  readonly nest: boolean;
+  readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
 export class GraphEdgeIndex {
@@ -24,7 +23,7 @@ export class GraphEdgeIndex {
   private stagedEdgeUnitRefs: number[] = [];
   private stagedVertexOffsets: number[] = [0];
   private stagedVertexRefs: number[] = [];
-  private stagedLayoutValues: number[] = [];
+  private stagedLayerIndexes: number[] = [];
 
   private recordUnitOffsets = new Uint32Array([0]);
   private unitOffsets = new Uint32Array([0]);
@@ -32,7 +31,8 @@ export class GraphEdgeIndex {
   private edgeUnitRefs = new Uint32Array();
   private vertexOffsets = new Uint32Array([0]);
   private vertexRefs = new Int32Array();
-  private layoutValues = new Int32Array();
+  private layerIndexes = new Int32Array();
+  private recordMetadata?: Map<number, Readonly<Record<string, unknown>>>;
   private edgeRefs = new WeakMap<Edge, number>();
   private finalized = false;
   private _revision = 0;
@@ -95,7 +95,10 @@ export class GraphEdgeIndex {
       this.stagedVertexRefs.push(vertexRef ?? INVALID_VERTEX_REF);
     }
     this.stagedVertexOffsets.push(this.stagedVertexRefs.length);
-    this.stagedLayoutValues.push(input.layerIndex, input.wrap, input.nest ? 1 : 0);
+    this.stagedLayerIndexes.push(input.layerIndex);
+    if (input.metadata) {
+      (this.recordMetadata ??= new Map()).set(input.recordRef, input.metadata);
+    }
   }
 
   finalize(): this {
@@ -108,7 +111,7 @@ export class GraphEdgeIndex {
     this.edgeUnitRefs = Uint32Array.from(this.stagedEdgeUnitRefs);
     this.vertexOffsets = Uint32Array.from(this.stagedVertexOffsets);
     this.vertexRefs = Int32Array.from(this.stagedVertexRefs);
-    this.layoutValues = Int32Array.from(this.stagedLayoutValues);
+    this.layerIndexes = Int32Array.from(this.stagedLayerIndexes);
     this.edgeRefs = new WeakMap(this.edgePool.map((edge, edgeRef) => [edge, edgeRef] as const));
     this.releaseStaging();
     this.finalized = true;
@@ -254,17 +257,12 @@ export class GraphEdgeIndex {
 
   getRecordLayerIndex(recordRef: number): number {
     this.assertRecordRef(recordRef);
-    return (this.finalized ? this.layoutValues : this.stagedLayoutValues)[recordRef * 3];
+    return (this.finalized ? this.layerIndexes : this.stagedLayerIndexes)[recordRef];
   }
 
-  getRecordWrap(recordRef: number): number {
+  getRecordMetadata(recordRef: number): Readonly<Record<string, unknown>> | undefined {
     this.assertRecordRef(recordRef);
-    return (this.finalized ? this.layoutValues : this.stagedLayoutValues)[recordRef * 3 + 1];
-  }
-
-  getRecordNest(recordRef: number): boolean {
-    this.assertRecordRef(recordRef);
-    return Boolean((this.finalized ? this.layoutValues : this.stagedLayoutValues)[recordRef * 3 + 2]);
+    return this.recordMetadata?.get(recordRef);
   }
 
   clone(): GraphEdgeIndex {
@@ -277,7 +275,8 @@ export class GraphEdgeIndex {
     clone.edgeUnitRefs = this.edgeUnitRefs.slice();
     clone.vertexOffsets = this.vertexOffsets.slice();
     clone.vertexRefs = this.vertexRefs.slice();
-    clone.layoutValues = this.layoutValues.slice();
+    clone.layerIndexes = this.layerIndexes.slice();
+    clone.recordMetadata = this.recordMetadata && new Map(this.recordMetadata);
     clone.edgeRefs = new WeakMap(clone.edgePool.map((edge, edgeRef) => [edge, edgeRef] as const));
     clone.releaseStaging();
     clone.finalized = true;
@@ -293,14 +292,15 @@ export class GraphEdgeIndex {
     this.stagedEdgeUnitRefs = [];
     this.stagedVertexOffsets = [0];
     this.stagedVertexRefs = [];
-    this.stagedLayoutValues = [];
+    this.stagedLayerIndexes = [];
     this.recordUnitOffsets = new Uint32Array([0]);
     this.unitOffsets = new Uint32Array([0]);
     this.edgeRecordRefs = new Uint32Array();
     this.edgeUnitRefs = new Uint32Array();
     this.vertexOffsets = new Uint32Array([0]);
     this.vertexRefs = new Int32Array();
-    this.layoutValues = new Int32Array();
+    this.layerIndexes = new Int32Array();
+    this.recordMetadata = undefined;
     this.edgeRefs = new WeakMap();
     this.finalized = false;
   }
@@ -350,7 +350,7 @@ export class GraphEdgeIndex {
     this.stagedEdgeUnitRefs = [];
     this.stagedVertexOffsets = [];
     this.stagedVertexRefs = [];
-    this.stagedLayoutValues = [];
+    this.stagedLayerIndexes = [];
   }
 }
 

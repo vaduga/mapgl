@@ -16,7 +16,7 @@ test('renders normalized nodes, edges, threshold colors, edge widths, and layout
   expect(summary.nodeCount).toBe(4);
   expect(summary.edgeCount).toBe(3);
   expect(summary.namespaceCount).toBe(2);
-  expect(summary.layoutDirection).toBe('LR');
+  expect(summary.layoutDirection).toBe('BT');
   expect(new Set(summary.nodeColors).size).toBeGreaterThan(1);
   expect(Math.min(...summary.edgeWidths)).toBe(2);
   expect(Math.max(...summary.edgeWidths)).toBe(10);

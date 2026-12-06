@@ -96,7 +96,7 @@ export class GraphFitWidget extends FullscreenWidget {
         height: '100%',
         viewBox: '0 0 26 26',
         'aria-hidden': true,
-        style: { display: 'block', transform: `perspective(100px) rotateX(${tilt}deg) rotate(${bearing}deg)` },
+        style: { display: 'block', transform: `perspective(100px) rotateX(${-tilt}deg) rotate(${-bearing}deg)` },
       },
       h('path', {
         d: 'M6 10V6h4m6 0h4v4m0 6v4h-4m-6 0H6v-4M13 10l3 5h-6z',
@@ -160,7 +160,13 @@ export class GraphFitWidget extends FullscreenWidget {
     const topDownRotation = this.props.topDownRotation ?? GRAPH_TOP_DOWN_ROTATION;
     const { graph, positions, graphBounds } = scene.render;
     const bounds = getLogicFitBounds(
-      { graph, positions, layoutGraphBounds: graphBounds, layerShift: scene.layerShift },
+      {
+        graph,
+        positions,
+        layoutGraphBounds: graphBounds,
+        layerShift: scene.layerShift,
+        resolveOwnerShift: scene.projection?.resolveOwnerShift,
+      },
       scene.visibility.getVisibleNamespaces()
     );
     if (!bounds?.every(Number.isFinite)) {
