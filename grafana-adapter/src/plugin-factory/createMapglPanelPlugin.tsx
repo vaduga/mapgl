@@ -230,7 +230,6 @@ export function createMapglPanelPlugin<
           path: 'common.focusNamespace',
           name: 'Highlight namespace',
           description: 'Dashboard variables work, e.g. $namespace',
-          defaultValue: '',
         })
         .addTextInput({
           category: ['Other'],

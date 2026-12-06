@@ -163,9 +163,6 @@
             "type": "markers"
           }
         ],
-        "tooltip": {
-          "mode": "details"
-        },
         "view": {
           "allLayers": true,
           "id": "fit",

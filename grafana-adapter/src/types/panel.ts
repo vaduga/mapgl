@@ -47,7 +47,6 @@ export interface Options {
   isEditable?: boolean;
   basemap: ExtendMapLayerOptions; //ui.MapLayerOptions;
   //layers: Array<ExtendMapLayerOptions>;
-  tooltip: TooltipOptions;
   view: MapViewConfig;
 
   /// my custom options
@@ -92,12 +91,3 @@ export const defaultMapViewConfig: Partial<MapViewConfig> = {
   lat: 0,
   zoom: 1,
 };
-
-export interface TooltipOptions {
-  mode: TooltipMode;
-}
-
-export enum TooltipMode {
-  Details = 'details',
-  None = 'none',
-}

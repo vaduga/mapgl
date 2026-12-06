@@ -128,8 +128,7 @@
           "type": "blank"
         },
         "common": {
-          "edgeRouting": "Rectilinear",
-          "focusNamespace": ""
+          "edgeRouting": "Rectilinear"
         },
         "dataLayers": [
           {
@@ -450,9 +449,6 @@
           }
         ],
         "isEditable": false,
-        "tooltip": {
-          "mode": "details"
-        },
         "updatesLog": true,
         "view": {
           "allLayers": true,
@@ -600,7 +596,6 @@
         },
         "common": {
           "edgeRouting": "Splines",
-          "focusNamespace": "",
           "hideDiagnostics": true,
           "isShowLegend": false
         },
@@ -925,9 +920,6 @@
           }
         ],
         "isEditable": false,
-        "tooltip": {
-          "mode": "details"
-        },
         "updatesLog": true,
         "view": {
           "allLayers": true,

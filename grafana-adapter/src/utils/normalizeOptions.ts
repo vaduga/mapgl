@@ -1,13 +1,14 @@
-import { defaultMapViewConfig, TooltipMode, type Options } from '../types/panel';
+import { defaultMapViewConfig, type Options } from '../types/panel';
 import { createDefaultMarkersConfig } from '../layers/data/markersDefaults';
 import { MapCenterID } from '../view';
 
-export type PartialMapglOptions = Omit<Partial<Options>, 'common' | 'view' | 'tooltip'> & {
+export type PartialMapglOptions = Omit<Partial<Options>, 'common' | 'view'> & {
   /** Accepted from older dashboards, but no longer used or emitted. */
   controls?: unknown;
+  /** Ignored if present in saved panel options; tooltip rendering has no mode setting. */
+  tooltip?: unknown;
   common?: Partial<Options['common']> & Record<string, unknown>;
   view?: Partial<Options['view']>;
-  tooltip?: Partial<Options['tooltip']>;
 };
 
 const DEFAULT_BASEMAP: Options['basemap'] = {
@@ -23,17 +24,13 @@ const FRESH_PANEL_VIEW: Partial<Options['view']> = {
 
 export function normalizeOptions(options: PartialMapglOptions | undefined | null): Options {
   const source = options ?? {};
-  const { controls: _controls, ...savedOptions } = source;
+  const { controls: _controls, tooltip: _tooltip, ...savedOptions } = source;
   const common = source.common ?? {};
   const isFreshPanel = !source.dataLayers?.length;
 
   return {
     ...savedOptions,
     basemap: cloneLayerOptions(source.basemap ?? DEFAULT_BASEMAP),
-    tooltip: {
-      mode: TooltipMode.Details,
-      ...source.tooltip,
-    },
     view: {
       ...defaultMapViewConfig,
       ...source.view,

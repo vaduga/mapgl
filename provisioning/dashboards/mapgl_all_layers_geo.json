@@ -539,9 +539,6 @@
           }
         ],
         "isEditable": false,
-        "tooltip": {
-          "mode": "details"
-        },
         "updatesLog": true,
         "view": {
           "allLayers": true,

@@ -425,9 +425,6 @@
             "nodeSeparation": 20
           }
         },
-        "tooltip": {
-          "mode": "details"
-        },
         "view": {
           "id": "fit",
           "allLayers": true,
