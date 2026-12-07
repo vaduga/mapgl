@@ -20,7 +20,7 @@ Check that **Vertex B** identifies a node in one of the configured layers. Give 
 
 When the same data frame row first defines a node and creates an outgoing link, both tooltips use that row's properties. To give them different properties, use one of these approaches.
 
-- **Use separate rows in your datasource.** Put node rows before link rows. Map the node ID to **Vertex A** and leave **Vertex B** blank on node rows. On each link row, repeat the source node ID in **Vertex A** and provide the destination in **Vertex B**. The first occurrence registers the node and supplies its tooltip properties. Mapgl deduplicates later occurrences of that node in **Vertex A** and uses the repeated ID as the source for any links on those rows. Each link row supplies its own link tooltip properties.
+- **Use separate rows in your data source.** Put node rows before link rows. Map the node ID to **Vertex A** and leave **Vertex B** blank on node rows. On each link row, repeat the source node ID in **Vertex A** and provide the destination in **Vertex B**. The first occurrence registers the node and supplies its tooltip properties. Mapgl deduplicates later occurrences of that node in **Vertex A** and uses the repeated ID as the source for any links on those rows. Each link row supplies its own link tooltip properties.
 - **Use separate data layers.** Put node and link data in separate **Markers and links** layers. List the node layer first so it supplies the node properties, and set **Tooltip properties** in each layer to the fields you want to display.
 
 ## The layout is crowded
