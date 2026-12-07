@@ -140,15 +140,15 @@
                   "mode": "field"
                 },
                 "useGroups": false
-              },
-              "vertexA_NS": "sourceNs",
-              "vertexB_NS": "targetNs"
+              }
             },
             "optional": {
+              "vertexA_NS": "sourceNs",
+              "vertexB_NS": "targetNs",
+              "edgeId": "edgeId",
               "searchProps": ["label"],
               "wrapEdges": 0
             },
-            "edgeIdField": "edgeId",
             "isShowTooltip": true,
             "locField": "source",
             "location": {
@@ -380,7 +380,6 @@
                 "useGroups": false
               }
             },
-            "edgeIdField": "edgeId",
             "locField": "source",
             "location": {
               "mode": "auto"
@@ -391,7 +390,10 @@
               "id": "byRefId",
               "options": "Partial"
             },
-            "type": "markers"
+            "type": "markers",
+            "optional": {
+              "edgeId": "edgeId"
+            }
           }
         ],
         "view": {

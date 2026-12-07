@@ -30,6 +30,8 @@ In both Geo and abstract node graph modes, the center of a single field-driven g
 
 ## Node groups
 
+Set a group color to show its label in the legend in place of the automatic threshold color group. Without a group color, matching nodes still take the configured icon or size and keep their threshold color and legend group.
+
 Node groups are the most specific styling system in Mapgl. A group can define:
 
 - legend label
@@ -107,6 +109,8 @@ In **Markers and links → Node Groups**, enable **Apply** and map **Tags** to a
 
 ## Edge styles
 
+When **Edge Styles → Color** and **Node Styles → Color** select the same metric field, the source node’s group coloring also applies to its outgoing links. Select a different edge metric to color links independently.
+
 Use **Edge Styles** when `Vertex B` is configured:
 
 - arrow direction and flow animation
@@ -116,14 +120,10 @@ Use **Edge Styles** when `Vertex B` is configured:
 
 Arrow direction controls flow direction. Forward moves from source to target, Reverse moves toward the source, and Both moves from the complete curve's midpoint toward both ends. Focused edges animate by default. Arc-link blob animation runs on every visible arrowed arc regardless of **Other -> Edge labels and animation always on**. That option keeps labels visible and enables idle animation for routed curves; while focus is active, only focused edges animate.
 
-If you enable **Arc styles**, Mapgl can style side A and side B independently and use a capacity field for metric normalization. Each side has its own **Text label** and **Font size** controls: side A labels the source end and side B the target end. Fixed, Field and Template text can use a different field from the side's color. Grafana units, mappings and decimals still apply. **Edge Styles -> Text label** supplies the middle label in routed and non-routed modes.
+Switch off **Routed** in the layer switcher to see direct arcs. With **Arc styles** enabled, Mapgl can style side A and side B independently and use a capacity field for metric normalization. End labels also apply to routed lines. Each side has its own **Text label** and **Font size** controls: side A labels the source end and side B the target end. Fixed, Field and Template text can use a different field from the side's color. Grafana units, mappings and decimals still apply. **Edge Styles -> Text label** supplies the middle label in routed and non-routed modes.
 
 Focusing an edge reveals and emphasizes its configured labels even when **Other -> Edge labels and animation always on** is off. The setting shows labels without focus and controls idle routed-curve animation. The Label layer and graph/group/edge visibility still apply. Dense focused labels can move or stack to stay visible; blank labels are omitted.
 
 An Arc link tapers continuously from side A's line width at the source to side B's line width at the target.
 
 Field-driven line width uses the same endpoint semantics as node size: Min is rendered at the normalized low end and Max at the normalized high end. A Min value greater than Max creates a descending scale.
-
-For paths crossing several namespaces, select a namespace array field in **Vertex A namespace**. Each array lists one namespace per path node in order, including both endpoints; coordinate waypoints do not consume entries. JSON string arrays are supported. **Vertex B namespace** remains visible when Vertex B is configured; array rows ignore its value. Existing scalar namespace fields keep their A/B behavior and saved configuration paths.
-
-If an array names an unknown namespace, all path nodes fall back to the first entry's namespace. Ensure those node IDs exist there; invalid array shapes and unresolved nodes appear in graph diagnostics.

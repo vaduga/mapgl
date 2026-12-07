@@ -4,6 +4,8 @@ description: "Set up the Mapgl panel, choose a basemap, and map topology fields.
 sidebar_position: 2
 ---
 
+Configure these fields in the Grafana panel editor. Configuration keys in the reference and dashboard examples identify the corresponding saved options.
+
 ## Editor layout
 
 Mapgl panel options are split into a few main areas:

@@ -372,9 +372,9 @@
               }
             },
             "optional": {
+              "edgeId": "edge_id",
               "searchProps": ["source", "target", "aggrType"]
             },
-            "edgeIdField": "edge_id",
             "isShowTooltip": true,
             "locField": "vertexA",
             "location": {
@@ -519,10 +519,10 @@
               }
             },
             "optional": {
+              "edgeId": "edge_id",
               "searchProps": ["city"]
             },
             "displayProperties": ["metric", "edge_id", "vertexA", "vertexB", "bps"],
-            "edgeIdField": "edge_id",
             "isShowTooltip": true,
             "locField": "vertexA",
             "location": {

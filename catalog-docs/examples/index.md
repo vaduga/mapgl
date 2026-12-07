@@ -50,6 +50,8 @@ Result:
 - node icon comes from `Routers`
 - node color comes from `Critical`
 
+If you configure only the router icon, the router stays in its threshold color group in the legend. Set a color on `Routers` to show that group label instead. To use its color for outgoing links too, select `severity` under **Edge Styles → Color**.
+
 ### Example: duplicate node
 
 Records:
@@ -109,3 +111,16 @@ Result:
 
 
 For a complete dashboard, follow [Network map cards](network-map-cards.md).
+
+## More dashboard examples
+Explore Mapgl dashboards in Grafana in either environment.
+
+- Browse online examples in the [Mapgl Playground](https://play.mapgl.org).
+- Run the provisioned dashboards locally with [Docker Compose in the Mapgl repository](https://github.com/vaduga/mapgl#readme).
+
+The links below open dashboard JSON files on GitHub. To view a rendered dashboard, use one of the Grafana environments above.
+
+- Place nodes on a geographic map and combine map layers. [Mapgl Geo view (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_all_layers_geo.json)
+- Explore multi-hop routes and namespaces. [Mapgl Node Graph (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_node_graph.json)
+- Build a service graph. [Mapgl Service graph (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_service_graph.json)
+- Explore a topology with multiple rack namespaces and multi-hop links. [Mapgl Server racks (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_server_racks.json)

@@ -432,7 +432,6 @@
               "tags": "model"
             },
             "displayProperties": ["metric", "bps", "model", "vertexA"],
-            "edgeIdField": "edge_id",
             "isShowTooltip": true,
             "locField": "vertexA",
             "location": {
@@ -445,7 +444,10 @@
               "id": "byRefId",
               "options": "A"
             },
-            "type": "markers"
+            "type": "markers",
+            "optional": {
+              "edgeId": "edge_id"
+            }
           }
         ],
         "isEditable": false,
@@ -745,9 +747,7 @@
                   "fontSize": 12
                 },
                 "useGroups": true
-              },
-              "vertexA_NS": "namespaceA",
-              "vertexB_NS": "namespaceB"
+              }
             },
             "isShowTooltip": true,
             "locField": "vertexA",
@@ -757,6 +757,8 @@
             "name": "unodes",
             "opacity": 0.4,
             "optional": {
+              "vertexA_NS": "namespaceA",
+              "vertexB_NS": "namespaceB",
               "searchProps": ["source", "target", "aggrType"]
             },
             "parField": "vertexB_path",
@@ -898,12 +900,9 @@
                 },
                 "useGroups": true
               },
-              "tags": "model",
-              "vertexA_NS": "namespaceA",
-              "vertexB_NS": "namespaceB"
+              "tags": "model"
             },
             "displayProperties": ["metric", "bps", "model", "vertexA"],
-            "edgeIdField": "edge_id",
             "isShowTooltip": true,
             "locField": "vertexA",
             "location": {
@@ -916,7 +915,12 @@
               "id": "byRefId",
               "options": "A"
             },
-            "type": "markers"
+            "type": "markers",
+            "optional": {
+              "vertexA_NS": "namespaceA",
+              "vertexB_NS": "namespaceB",
+              "edgeId": "edge_id"
+            }
           }
         ],
         "isEditable": false,

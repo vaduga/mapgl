@@ -11,7 +11,7 @@ sidebar_position: 1
 - Duplicate node rows may still contribute link data.
 - Repeated links with the same edge key are coalesced.
 - Link display properties, metrics, labels, widths, and colors come from the first record that created that edge key.
-- Later rows with the same edge key may refresh route/path data for that logical link.
+- Later rows with an explicit Edge ID can extend the route when they form a continuous path. For an inferred edge key, Mapgl keeps the first row's route and link properties.
 - Empty **Edge ID** values fall back to the default `source-target` edge key.
 
 ## Namespace rules

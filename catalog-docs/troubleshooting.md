@@ -16,9 +16,18 @@ For a geographic basemap, check the layer's [location fields](options/nodes-and-
 
 Check that **Vertex B** identifies a node in one of the configured layers. Give parallel links distinct **Edge ID** values. If an ID intentionally spans multiple rows, check the [route ordering rules](data-formats/links-and-routes.md).
 
+## A node and its outgoing link show the same tooltip properties
+
+When the same data frame row first defines a node and creates an outgoing link, both tooltips use that row's properties. To give them different properties, use one of these approaches.
+
+- **Use separate rows in your datasource.** Put node rows before link rows. Map the node ID to **Vertex A** and leave **Vertex B** blank on node rows. On each link row, repeat the source node ID in **Vertex A** and provide the destination in **Vertex B**. The first occurrence registers the node and supplies its tooltip properties. Mapgl deduplicates later occurrences of that node in **Vertex A** and uses the repeated ID as the source for any links on those rows. Each link row supplies its own link tooltip properties.
+- **Use separate data layers.** Put node and link data in separate **Markers and links** layers. List the node layer first so it supplies the node properties, and set **Tooltip properties** in each layer to the fields you want to display.
+
 ## The layout is crowded
 
 Adjust spacing or direction under [Node Graph ortho layout](options/layout.md). Use node or namespace filtering to reduce the visible graph.
+
+Custom integrations can use Mapgl's extension points to offset parallel links in Geo mode, reduce multiple links to a representative link, show links through ports at subgraph boundaries, aggregate metrics across those links, or cluster nodes.
 
 ## Graph diagnostics
 

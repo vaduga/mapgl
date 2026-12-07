@@ -8,7 +8,7 @@ sidebar_position: 2
 
 | Case                                                  | Edge key                        | Result                                                                                                 |
 | ----------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| No **Edge ID** configured                             | `Vertex A + "-" + final target` | repeated source-target rows become one logical link                                                    |
+| No **Edge ID** configured                             | `Vertex A + "-" + final target` | the first row for the inferred key supplies the link properties and route. Later rows with that key do not create or update the link |
 | **Edge ID** configured with unique values             | **Edge ID** value               | each unique value creates a separate link or routed multi-hop edge with its own row properties         |
 | **Edge ID** configured but repeated for a direct link | repeated **Edge ID** value      | rows are treated as the same logical link                                                              |
 | **Edge ID** repeated across valid ordered route rows  | repeated **Edge ID** value      | continuous rows display as one route; each row keeps properties on its corresponding displayed portion |

@@ -15,21 +15,8 @@ These settings are shown in **Basemap layer** when **Node Graph ortho** is selec
 - **Layer separation**: distance between adjacent layout layers. In the default right-to-left layout this mostly changes horizontal spacing and edge length.
 - **Node separation**: distance between nodes within the same layout layer. In the default right-to-left layout this mostly changes vertical spacing.
 
-### ELK layout tradeoffs
+## Choosing an engine
 
-Choose **ELK** when you need coordinated flow across namespace boundaries. It lays out namespace children together using `INCLUDE_CHILDREN`; MSAGL remains the default engine.
+MSAGL is the established default and is generally faster for larger graphs. Try ELK for an alternative layered arrangement. Adjust **Layer separation** (default 60) to change the gap along the flow direction and **Node separation** (default 40) to change the gap within a layer.
 
-ELK uses Brandes-Köpf node placement with Coffman-Graham layering to reduce layout time while retaining bounded columns and cross-namespace flow. Compared with the former Network Simplex placement, some topologies may have longer edges, more whitespace, or a taller layout, especially with many edges spanning several layers, differently sized cards, or converging and diverging branches. These are potential visual tradeoffs, not guaranteed regressions; layout quality and runtime depend on the graph.
-
-If an ELK layout looks too spread out, try **Layer separation** and **Node separation**, or compare the same graph with **MSAGL**. Changing spacing does not restore Network Simplex optimization; the placement strategy is internal and is not an editor option.
-
-## Auto-layout options
-
-- **Layout engine** defaults to **MSAGL**. **ELK** uses layered layout with `INCLUDE_CHILDREN`, Coffman-Graham layering, and Brandes-Köpf node placement. This preserves coordinated flow across namespaces while avoiding the expensive Network Simplex placement pass. Some graphs may have longer edges or more whitespace than with the former placement strategy. For details, refer to [ELK layout tradeoffs](#elk-layout-tradeoffs).
-- **Basemap layer -> Node Graph ortho -> Edge routing -> Splines** maps to `SugiyamaSplines`.
-- **Basemap layer -> Node Graph ortho -> Edge routing -> Rectilinear** maps to `Rectilinear`.
-- **Basemap layer -> Node Graph ortho -> Layout direction** maps to the MSAGL layer direction values `RL`, `LR`, `TB`, or `BT`.
-- **Basemap layer -> Node Graph ortho -> Layer separation** maps to MSAGL `LayerSeparation`. Default: `60`.
-- **Basemap layer -> Node Graph ortho -> Node separation** maps to MSAGL `NodeSeparation`. Default: `40`.
-- These settings apply in abstract node graph mode, where Mapgl runs auto-layout.
-- The settings are stored in the **Node Graph ortho** basemap layer config.
+Custom integrations can use the subgraph boundary and layer interfaces to implement contracted subgraphs and ports that summarize metrics for links crossing namespace boundaries.

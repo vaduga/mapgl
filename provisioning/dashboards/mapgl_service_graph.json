@@ -454,7 +454,6 @@
               }
             },
             "displayProperties": ["type", "traceId", "spanIds", "linkKey", "branchIndex", "linkIndex", "linkCost"],
-            "edgeIdField": "multiHopEdgeId",
             "isShowTooltip": true,
             "locField": "source",
             "location": {
@@ -467,7 +466,10 @@
               "id": "byRefId",
               "options": "Traces"
             },
-            "type": "markers"
+            "type": "markers",
+            "optional": {
+              "edgeId": "multiHopEdgeId"
+            }
           }
         ],
         "view": {

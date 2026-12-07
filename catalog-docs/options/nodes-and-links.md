@@ -42,6 +42,8 @@ all configured graph layers are collected.
 
 ### Location and identity
 
+For a path, **Vertex A namespace** can contain an array with one namespace per node, including both endpoints. Mapgl ignores **Vertex B namespace** on that row. Refer to [Identity and namespaces](../data-formats/identity.md).
+
 These fields define how Mapgl builds the topology:
 
 - **Vertex A**: unique node ID.
@@ -79,6 +81,8 @@ the route between the remaining valid nodes. Missing source or final target
 nodes still prevent the link from being created.
 
 ### Parallel links
+
+Custom integrations can use the edge rendering extension interface to offset parallel edges, reduce them to a representative link, or display nested edges.
 
 Use **Edge ID** when the same **Vertex A -> Vertex B** pair can appear more than once and should stay as separate links.
 

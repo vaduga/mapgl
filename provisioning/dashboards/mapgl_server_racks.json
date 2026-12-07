@@ -1,0 +1,223 @@
+{
+  "title": "Mapgl Server racks",
+  "uid": "mapgl-server-racks",
+  "schemaVersion": 41,
+  "panels": [
+    {
+      "id": 2,
+      "title": "Mapgl namespaces",
+      "type": "vaduga-mapgl-panel",
+      "gridPos": {
+        "x": 3,
+        "y": 0,
+        "w": 17,
+        "h": 20
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "f8b9d80c-0d2f-46c6-8b94-d996a6cfc327"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-testdata-datasource",
+            "uid": "f8b9d80c-0d2f-46c6-8b94-d996a6cfc327"
+          },
+          "scenarioId": "csv_content",
+          "csvContent": "\"instance\",\"VertexB\",\"VertexANamespace\",\"VertexBNamespace\",\"NoLocation\",\"RemoteLocation\",\"edgeId\"\nC45-UCT-ABC-C-1,\"[\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-1,abc1_srv1.1-1,abc1_srv1,abc1_srv1,test\nc37-uct-abc-sf-02,\"[\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,577\nOHT-S-HV02,\"[\"\"OHT-S-HV02\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1217\nUFC-S-AXXON03,\"[\"\"UFC-S-AXXON03\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,642\nuct-s-vts21,\"[\"\"uct-s-vts21\"\",\"\"ABC1-SF-02-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,2066\nABC1-SF-02-1,\"[\"\"ABC1-SF-02-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,344\nISR39-UCT-ABC,\"[\"\"ISR39-UCT-ABC\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-1,abc1_srv1.1-1,,abc1_srv1,1272\nC37-UCT-ABC-D-1,\"[\"\"C37-UCT-ABC-D-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-1,abc1_srv1.1-1,,abc1_srv1,185\nUFC-S-AXXON14,\"[\"\"UFC-S-AXXON14\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,1086\nc29-uct-sf-mgmt,\"[\"\"c29-uct-sf-mgmt\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,638\nMK-UCT-ABC-RW01,\"[\"\"MK-UCT-ABC-RW01\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,1288\nMK-UCT-ABC-RW02,\"[\"\"MK-UCT-ABC-RW02\"\",\"\"MK-UCT-ABC-RW01\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,1291\nufc-s-tv01,\"[\"\"ufc-s-tv01\"\",\"\"c29-uct-sf-mgmt\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,886\nC37-UCT-ABC-KP-D-1,\"[\"\"C37-UCT-ABC-KP-D-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-1,abc1_srv1.1-1,,abc1_srv1,187\nRMC3,\"[\"\"RMC3\"\",\"\"C29-UCT-ABC-A1-1\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,1225\nC29-UCT-ABC-A1-1,\"[\"\"C29-UCT-ABC-A1-1\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,1106\nOHT-S-HV01,\"[\"\"OHT-S-HV01\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1159\nRTK Switch,\"[\"\"RTK Switch\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1096\nUCT-S-VTS11,\"[\"\"UCT-S-VTS11\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,977\nsw-opk,\"[\"\"sw-opk\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1074\nUCT-S-USB02,\"[\"\"UCT-S-USB02\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1063\nuct-s-vts22,\"[\"\"uct-s-vts22\"\",\"\"ABC1-SF-02-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,2064\nUCT-S-VTS12,\"[\"\"UCT-S-VTS12\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1296\nSNR29-UCT-ABC-KP-A,\"[\"\"SNR29-UCT-ABC-KP-A\"\",\"\"C37-UCT-ABC-KP-D-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-1,abc1_srv1.1-1,,abc1_srv1,1266\nH19-UCT-ABC-A2,\"[\"\"H19-UCT-ABC-A2\"\",\"\"C29-UCT-ABC-A1-1\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,253\nSNR29-UCT-ABC-SD-D1,\"[\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1098\nUCT-S-STORE04,\"[\"\"UCT-S-STORE04\"\",\"\"ABC1-SF-02-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,586\nUFC-S-AXXON01,\"[\"\"UFC-S-AXXON01\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,321\nufc-s-axxon05,\"[\"\"ufc-s-axxon05\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,319\nUFC-S-AXXON07,\"[\"\"UFC-S-AXXON07\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,260\nuct-s-vts20,\"[\"\"uct-s-vts20\"\",\"\"ABC1-SF-02-1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,2068\nolt-opk-2,\"[\"\"olt-opk-2\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1112\nSNR29-UCT-ABC-SD-D2,\"[\"\"SNR29-UCT-ABC-SD-D2\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1099\nMiktoTik hap lite,\"[\"\"MiktoTik hap lite\"\",\"\"C29-UCT-ABC-A1-1\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,248\nISR29-UCT-ABC,\"[\"\"ISR29-UCT-ABC\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-1,abc1_srv1.1-1,,abc1_srv1,1088\nUFC-S-AXXON10,\"[\"\"UFC-S-AXXON10\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,752\nUFC-S-AXXON04,\"[\"\"UFC-S-AXXON04\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,644\nufc-s-axxon06,\"[\"\"ufc-s-axxon06\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1077\nABACUS-SERVER,\"[\"\"ABACUS-SERVER\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,974\nuct-ups-abc1-01,\"[\"\"uct-ups-abc1-01\"\",\"\"C29-UCT-ABC-A1-1\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1,abc1_srv1.1-1,,abc1_srv1,1344\nUPS_1,\"[\"\"UPS_1\"\",\"\"sw-opk\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1230\nUFC-S-AXXON08,\"[\"\"UFC-S-AXXON08\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,747\nUCT-S-BUCKUP02,\"[\"\"UCT-S-BUCKUP02\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1067\nolt-opk-4,\"[\"\"olt-opk-4\"\",\"\"sw-opk\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1122\nUTelecom_2,\"[\"\"UTelecom_2\"\",\"\"sw-opk\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1123\nufc-s-tv02,\"[\"\"ufc-s-tv02\"\",\"\"c29-uct-sf-mgmt\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,887\nVideocontroller FORSITE_04,\"[\"\"Videocontroller FORSITE_04\"\",\"\"H19-UCT-ABC-A2\"\",\"\"C29-UCT-ABC-A1-1\"\",\"\"SNR29-UCT-ABC-SD-D1\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-2,abc1_srv1.1-1,,abc1_srv1,254\nUCT-S-NETPING,\"[\"\"UCT-S-NETPING\"\",\"\"c29-uct-sf-mgmt\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1264\nUFC-S-AXXON09,\"[\"\"UFC-S-AXXON09\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,749\nufc-s-saidis01,\"[\"\"ufc-s-saidis01\"\",\"\"c29-uct-sf-mgmt\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,1104\nUFC-S-AXXON02,\"[\"\"UFC-S-AXXON02\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-4,abc1_srv1.1-1,,abc1_srv1,320\nUCT-S-USB03,\"[\"\"UCT-S-USB03\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-5,abc1_srv1.1-1,,abc1_srv1,1065\nolt-opk-3,\"[\"\"olt-opk-3\"\",\"\"sw-opk\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,266\nUTelecom,\"[\"\"UTelecom\"\",\"\"UTelecom_2\"\",\"\"sw-opk\"\",\"\"c37-uct-abc-sf-02\"\",\"\"C45-UCT-ABC-C-1\"\"]\",abc1_srv1.1-3,abc1_srv1.1-1,,abc1_srv1,1236\nOVT-VS-ASTERISK01,,OVT-C-HV01,OVT-C-HV01,,abc1_srv1,OVT-VS-ASTERISK01@OVT-C-HV01\nOVT-VS-ASTERISK02,,OVT-C-HV02,OVT-C-HV02,,abc1_srv1,OVT-VS-ASTERISK02@OVT-C-HV02",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "value": 0,
+                "color": "dark-red"
+              },
+              {
+                "value": 0,
+                "color": "dark-red"
+              },
+              {
+                "value": 100,
+                "color": "dark-green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "basemap": {
+          "config": {
+            "edgeRouting": "Splines",
+            "layoutDirection": "BT"
+          },
+          "name": "Layer 0",
+          "type": "blank"
+        },
+        "common": {
+          "edgeRouting": "Splines",
+          "hideDiagnostics": true,
+          "isMeters": false,
+          "isShowEdgeLabels": false,
+          "isShowEdgeLegend": true,
+          "isShowLegend": true,
+          "isShowSwitcher": true
+        },
+        "dataLayers": [
+          {
+            "config": {
+              "arcConfig": {
+                "capacity": {
+                  "fixed": 1
+                },
+                "height": 0.5
+              },
+              "arcStyle": {
+                "sideA": {
+                  "arrow": 1
+                },
+                "sideB": {
+                  "arrow": -1
+                }
+              },
+              "edgeStyle": {
+                "arrow": -1,
+                "color": {
+                  "fixed": "semi-dark-blue"
+                },
+                "opacity": 0.6,
+                "size": {
+                  "fixed": 2,
+                  "max": 15,
+                  "min": 2
+                },
+                "text": {
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "textConfig": {
+                  "fontSize": 14
+                }
+              },
+              "groups": [
+                {
+                  "color": "#73BF69",
+                  "iconName": "networking/atm-switch-2",
+                  "iconSize": 20,
+                  "iconVOffset": -5,
+                  "label": "up",
+                  "overrides": [],
+                  "svgTintMode": "canvasTint"
+                }
+              ],
+              "nameSpace": "common",
+              "showStat2": true,
+              "style": {
+                "arcs": [
+                  {
+                    "field": "",
+                    "fixed": ""
+                  },
+                  {
+                    "field": "",
+                    "fixed": "#E0B400"
+                  }
+                ],
+                "color": {
+                  "fixed": "dark-green"
+                },
+                "opacity": 0,
+                "size": {
+                  "fixed": 30,
+                  "max": 15,
+                  "min": 2
+                },
+                "text": {
+                  "field": "instance",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "textConfig": {
+                  "fontSize": 7
+                },
+                "useGroups": true
+              }
+            },
+            "isShowTooltip": true,
+            "locField": "instance",
+            "location": {
+              "mode": "auto"
+            },
+            "name": "new markers layer",
+            "optional": {
+              "edgeId": "edgeId",
+              "nsSeparator": ".",
+              "vertexA_NS": "VertexANamespace",
+              "vertexB_NS": "VertexBNamespace",
+              "wrapEdges": 0
+            },
+            "parField": "VertexB",
+            "query": {
+              "id": "byRefId",
+              "options": "A"
+            },
+            "type": "markers"
+          }
+        ],
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lat": 430.562454,
+          "lon": 1138.339552,
+          "zoom": 15
+        }
+      }
+    }
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "routed",
+        "query": "0,1",
+        "current": {
+          "text": "1",
+          "value": "1"
+        },
+        "options": [
+          {
+            "text": "0",
+            "value": "0",
+            "selected": false
+          },
+          {
+            "text": "1",
+            "value": "1",
+            "selected": true
+          }
+        ]
+      }
+    ]
+  }
+}
