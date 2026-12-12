@@ -1,10 +1,8 @@
 # Changelog Mapgl
 
 ## 2.13.5
-- documentation in Grafana.com’s plugin catalog card tab
-- Grafana Cloud(Pages): unlock Mapgl views with classic Blob worker bootstraps
-
-## 2.13.4
+- Grafana Cloud(Pages): unlock Mapgl views
+- documentation for Grafana.com catalog plugin card 
 - add Ctrl+drag rotation and a Fit view widget to the node graph.
 - align MSAGL node and namespace layouts with the selected direction, fix node graph arc orientation.
 - subgraphs don't overlap anymore, cross namespace flow is proper both for MSAGL/ELK.     

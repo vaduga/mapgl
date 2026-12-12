@@ -1,6 +1,6 @@
 {
-  "version": "7.12.3",
+  "version": "10.2.2",
   "features": {
-    "useExperimentalRspack": true
+    "useRspack": true
   }
 }

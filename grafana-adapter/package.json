@@ -108,7 +108,7 @@
     "@types/geojson": "7946.0.16"
   },
   "dependencies": {
-    "@grafana/e2e-selectors": "13.3.2",
+    "@grafana/e2e-selectors": "13.4.0",
     "@hello-pangea/dnd": "18.0.1",
     "@rc-component/slider": "1.2.2",
     "@react-aria/dialog": "3.6.1",

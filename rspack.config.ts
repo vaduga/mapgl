@@ -2,7 +2,7 @@ import rspack, { type Compiler, type Configuration } from '@rspack/core';
 import fs from 'fs';
 import path from 'path';
 import grafanaConfig from './.config/rspack/rspack.config';
-import { merge } from 'webpack-merge';
+import { merge } from 'rspack-merge';
 
 const rootCopyFiles = new Map([
   ['../LICENSE', 'LICENSE'],

@@ -1,5 +1,5 @@
 ---
-title: "Mapgl documentation"
+title: "Overview"
 description: "Configure a Mapgl node graph or network geomap in Grafana."
 sidebar_position: 1
 ---
