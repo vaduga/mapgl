@@ -6,15 +6,15 @@ export const ALERTING_STATES = {
 };
 
 export const ALERT_MAP = {
-  '255': [ALERTING_STATES.Alerting, 'Alerting', [224, 34, 110, 254]],
-  '222': [ALERTING_STATES.Pending, 'Pending', [255, 153, 0, 254]],
-  '111': [ALERTING_STATES.Normal, 'Normal', [27, 133, 94, 254]],
+  alerting: [ALERTING_STATES.Alerting, 'Alerting', [224, 34, 110, 254]],
+  pending: [ALERTING_STATES.Pending, 'Pending', [255, 153, 0, 254]],
+  normal: [ALERTING_STATES.Normal, 'Normal', [27, 133, 94, 254]],
 };
 
 export const ALERTING_NUMS = {
-  Alerting: ALERT_MAP['255'],
-  Pending: ALERT_MAP['222'],
-  Normal: ALERT_MAP['111'],
+  Alerting: ALERT_MAP.alerting,
+  Pending: ALERT_MAP.pending,
+  Normal: ALERT_MAP.normal,
 };
 
 export const ANNOTS_LABEL = 'alerts query (built-in)';

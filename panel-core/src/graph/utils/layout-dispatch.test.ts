@@ -102,3 +102,17 @@ it('ignores cancelled engine responses and settles pending work on disposal', as
   expect(dispose).toHaveBeenCalledTimes(1);
   expect(await client.post(request)).toBeUndefined();
 });
+
+it('rejects a malformed reply and processes the next request', async () => {
+  const worker = { postMessage: jest.fn(), onmessage: undefined as any };
+  const client = new LayoutWorkerClient(() => ({ worker: worker as unknown as Worker, dispose: jest.fn() }));
+  const first = client.post(request);
+  worker.onmessage({ data: { requestId: request.requestId } });
+  await expect(first).rejects.toThrow('Malformed layout worker reply');
+
+  const next = { ...request, requestId: 2 };
+  const second = client.post(next);
+  worker.onmessage({ data: await dispatchLayout(next) });
+  await expect(second).resolves.toMatchObject({ positions: expect.any(Float64Array) });
+  client.dispose();
+});

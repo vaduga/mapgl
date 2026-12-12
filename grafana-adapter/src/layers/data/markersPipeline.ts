@@ -37,7 +37,7 @@ export const mergeMarkersStyleConfig = (defaults: StyleConfig, configured?: Styl
 });
 
 type LegacyMarkersIdentityConfig = {
-  isNestEdges?: boolean;
+  // 'isNestEdges' removed as never used in grafana-adapter
   vertexA_NS?: string;
   vertexB_NS?: string;
   nsSeparator?: string;
@@ -88,8 +88,7 @@ export function createMarkersPipelineInput(options: MarkersPipelineOptions): Gra
     ...defaultMarkersOptional,
     ...options.layer.optional,
     edgeId: options.layer.optional?.edgeId ?? legacyEdgeIdField,
-    wrapEdges: options.layer.optional?.wrapEdges ?? options.layer.isWrapEdges,
-    isNestEdges: options.layer.optional?.isNestEdges ?? options.layer.isNestEdges ?? legacyIdentity?.isNestEdges,
+    // 'wrapEdges' and 'isNestEdges' fields removed as never used in grafana-adapter.
     vertexA_NS: options.layer.optional?.vertexA_NS ?? legacyIdentity?.vertexA_NS,
     vertexB_NS: options.layer.optional?.vertexB_NS ?? legacyIdentity?.vertexB_NS,
     nsSeparator:
@@ -120,8 +119,6 @@ export function createMarkersPipelineInput(options: MarkersPipelineOptions): Gra
         },
         graphOptions: {
           layerIndex: options.layerIndex,
-          wrap: (optional.wrapEdges ?? 0) as number,
-          nest: (optional.isNestEdges ?? false) as boolean,
         },
         visualConfig: {
           layerName: options.layer.name,

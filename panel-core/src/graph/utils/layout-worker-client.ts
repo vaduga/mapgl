@@ -69,13 +69,12 @@ export type LayoutWorkerFactory = () => LayoutWorkerResource | undefined;
 /** One client owns one worker and all pending requests for a panel/controller. */
 export class LayoutWorkerClient {
   private resource?: LayoutWorkerResource;
-  private disposed = false;
+  protected disposed = false;
   private readonly pending = new Map<
     number,
     {
       retainPlacement?: boolean;
-      edgeIndexes: Map<string, number>;
-      edgeKeys: string[];
+      request: Pick<LayoutRequest, 'edges'>;
       resolve(result: GraphLayoutWorkerResult | undefined): void;
       reject(error: Error): void;
     }
@@ -95,9 +94,22 @@ export class LayoutWorkerClient {
     if (!this.resource) {
       this.resource = this.createWorker();
       if (this.resource) {
-        this.resource.worker.onmessage = ({
+        const resource = this.resource;
+        const failWorker = (message: string) => {
+          if (this.resource !== resource) return;
+          for (const pending of this.pending.values()) pending.reject(new Error(message));
+          this.pending.clear();
+          this.resource = undefined;
+          resource.dispose();
+        };
+        resource.worker.onmessage = ({
           data,
         }: MessageEvent<LayoutResult | { type: 'error'; requestId: number; message: string }>) => {
+          if (this.resource !== resource) return;
+          if (!Number.isInteger(data?.requestId)) {
+            failWorker('Malformed layout worker reply');
+            return;
+          }
           const pending = this.pending.get(data.requestId);
           this.pending.delete(data.requestId);
           if (!pending) {
@@ -107,29 +119,15 @@ export class LayoutWorkerClient {
             pending.reject(new Error(`Layout worker failed: ${data.message}`));
             return;
           }
-          if ('positions' in data && 'arrows' in data) {
-            pending.resolve({
-              placement: pending.retainPlacement ? { layout: data, edgeKeys: pending.edgeKeys } : undefined,
-              metadata: data.metadata,
-              engine: data.engine,
-              routing: data.routing,
-              positions: data.positions,
-              graphBounds: new Map(data.graphs.map((graph) => [graph.id, graph])),
-              curveGroups: new Map((data.curveGroups ?? []).map((group) => [group.graphId, group])),
-              edgeIndexes: pending.edgeIndexes,
-              edgeKeys: Object.freeze([...pending.edgeKeys]),
-              arrowTips: createLayoutArrowTips(data, pending.edgeKeys),
-            });
+          try {
+            if (!('positions' in data) || !('arrows' in data)) throw new Error('Malformed layout worker reply');
+            pending.resolve(convertLayoutResult(pending.request, data, pending.retainPlacement));
+          } catch (error) {
+            pending.reject(error instanceof Error ? error : new Error(String(error)));
           }
         };
-        this.resource.worker.onerror = (event) => {
-          for (const pending of this.pending.values()) {
-            pending.reject(new Error(event.message || 'Layout worker failed'));
-          }
-          this.pending.clear();
-          this.resource?.dispose();
-          this.resource = undefined;
-        };
+        resource.worker.onerror = (event) => failWorker(event.message || 'Layout worker failed');
+        resource.worker.onmessageerror = () => failWorker('Layout worker reply could not be decoded');
       }
     }
     if (!this.resource) {
@@ -151,7 +149,7 @@ export class LayoutWorkerClient {
       };
       signal?.addEventListener('abort', cancel, { once: true });
       this.pending.set(request.requestId, {
-        ...createEdgeIndex(request),
+        request,
         retainPlacement,
         resolve: finish,
         reject: fail,
@@ -173,6 +171,26 @@ export class LayoutWorkerClient {
     }
     this.pending.clear();
   }
+}
+
+export function convertLayoutResult(
+  request: Pick<LayoutRequest, 'edges'>,
+  result: LayoutResult,
+  retainPlacement?: boolean
+): GraphLayoutWorkerResult {
+  const { edgeKeys, edgeIndexes } = createEdgeIndex(request);
+  return {
+    placement: retainPlacement ? { layout: result, edgeKeys } : undefined,
+    metadata: result.metadata,
+    engine: result.engine,
+    routing: result.routing,
+    positions: result.positions,
+    graphBounds: new Map(result.graphs.map((graph) => [graph.id, graph])),
+    curveGroups: new Map((result.curveGroups ?? []).map((group) => [group.graphId, group])),
+    edgeIndexes,
+    edgeKeys: Object.freeze(edgeKeys),
+    arrowTips: createLayoutArrowTips(result, edgeKeys),
+  };
 }
 
 function createLayoutArrowTips(result: LayoutResult, edgeKeys: string[]): Map<string, LayoutArrowTips> {
@@ -252,7 +270,11 @@ function collectGraphs(root: Graph): LayoutGraphSnapshot[] {
   }));
 }
 
-function collectNodes(root: Graph, cards: boolean, prepareNode: GraphLayoutRequestInput['prepareNode']): LayoutNodeSnapshot[] {
+function collectNodes(
+  root: Graph,
+  cards: boolean,
+  prepareNode: GraphLayoutRequestInput['prepareNode']
+): LayoutNodeSnapshot[] {
   const nodes: LayoutNodeSnapshot[] = [];
   for (const graph of [root].concat(Array.from(root.subgraphsBreadthFirst() as Iterable<Graph>))) {
     for (const node of graph.shallowNodes as Iterable<any>) {
