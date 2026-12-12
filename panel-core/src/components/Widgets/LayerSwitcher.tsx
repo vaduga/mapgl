@@ -11,6 +11,11 @@ const CSS_PREFIX = 'layer-switcher-';
 
 export interface LayerSwitcherBindings {
   readonly visibility: VisLayers;
+  readonly namespaceFocus?: {
+    readonly ids: ReadonlySet<string>;
+    readonly selectedId?: string;
+    select(id: string): void;
+  };
   readonly readComments: () => readonly ComFeature[];
   setVisibility(layer: LayerTreeInfo, visible: boolean, style: RenderOptions['groupSelectStyle']): void;
 }
@@ -172,12 +177,34 @@ function renderLayer(
   idx: number,
   options: RenderOptions,
   render: (changedLayer: LayerTreeInfo) => void,
-  depth = 0
+  depth = 0,
+  inGraph = false
 ) {
   const li = document.createElement('li');
   const { label: lyrLabel } = lyr || {};
   const checkboxId = uuid();
+  const focus = context.bindings.namespaceFocus;
+  const canFocus = inGraph && focus?.ids.has(lyr.name);
   const label = document.createElement('label');
+  label.htmlFor = checkboxId;
+  label.textContent = lyrLabel;
+  let caption: HTMLElement = label;
+  if (canFocus && focus) {
+    caption = document.createElement('span');
+    caption.className = CSS_PREFIX + 'namespace-label';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = lyrLabel;
+    button.setAttribute('aria-pressed', String(focus.selectedId === lyr.name));
+    button.onclick = () => focus.select(lyr.name);
+    caption.appendChild(button);
+  }
+
+  const nameCheckbox = (input: HTMLInputElement) => {
+    if (canFocus) {
+      input.setAttribute('aria-label', lyrLabel);
+    }
+  };
   const hasChildren = lyr.children.length > 0;
 
   const serviceGroups = [
@@ -227,18 +254,17 @@ function renderLayer(
           context.onRefresh?.();
           render(lyr);
         };
+        nameCheckbox(input);
         li.appendChild(input);
-
-        label.htmlFor = checkboxId;
       }
 
-      label.textContent = lyrLabel;
-      appendInlineControls(context, label, lyr, depth, render);
-      li.appendChild(label);
+      appendInlineControls(context, caption, lyr, depth, render);
+      li.appendChild(caption);
 
       const ul = document.createElement('ul');
       li.appendChild(ul);
-      renderLayers(lyr.children, context, ul, options, render, depth + 1);
+      const graphChildren = inGraph || (depth === 0 && lyr.group === 'graph' && lyr.name === 'graph');
+      renderLayers(lyr.children, context, ul, options, render, depth + 1, graphChildren);
     }
   } else {
     li.className = 'layer';
@@ -254,12 +280,11 @@ function renderLayer(
       context.onRefresh?.();
       render(lyr);
     };
+    nameCheckbox(input);
     li.appendChild(input);
 
-    label.htmlFor = checkboxId;
-    label.textContent = lyrLabel;
-    appendInlineControls(context, label, lyr, depth, render);
-    li.appendChild(label);
+    appendInlineControls(context, caption, lyr, depth, render);
+    li.appendChild(caption);
   }
 
   return li;
@@ -267,7 +292,7 @@ function renderLayer(
 
 function appendInlineControls(
   context: RenderContext,
-  label: HTMLLabelElement,
+  label: HTMLElement,
   layer: LayerTreeInfo,
   depth: number,
   render: (changedLayer: LayerTreeInfo) => void
@@ -298,7 +323,8 @@ function renderLayers(
   elm: HTMLElement,
   options: RenderOptions,
   render: (changedLayer: LayerTreeInfo) => void,
-  depth = 0
+  depth = 0,
+  inGraph = false
 ) {
   let children = [...layers];
   if (options.reverse) {
@@ -309,7 +335,7 @@ function renderLayers(
   for (let i = 0, l: LayerTreeInfo; i < children.length; i++) {
     l = children[i];
     if (l.name && (l.group !== colTypes.Comments || hasComments)) {
-      elm.appendChild(renderLayer(context, l, i, options, render, depth));
+      elm.appendChild(renderLayer(context, l, i, options, render, depth, inGraph));
     }
   }
 }

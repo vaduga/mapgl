@@ -1,5 +1,8 @@
 # Changelog Mapgl
 
+## 2.13.6
+- highlight a namespace via the layer switcher widget.
+
 ## 2.13.5
 - Grafana Cloud(Pages): unlock Mapgl views
 - documentation for Grafana.com catalog plugin card 

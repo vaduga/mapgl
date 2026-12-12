@@ -79,7 +79,7 @@ export const getStyles = () => ({
     '& li.group + li.group': {
       marginTop: spacing.compact,
     },
-    '& li.group > label': {
+    '& li.group > label, & li.group > .layer-switcher-namespace-label': {
       fontWeight: 'bold',
     },
     '& li input': {
@@ -90,13 +90,23 @@ export const getStyles = () => ({
       fontSize: 'var(--theme-font-size-body, 14px)',
       accentColor: colors.accent,
     },
-    '& li label': {
+    '& li label, & .layer-switcher-namespace-label': {
       paddingLeft: 'calc(' + spacing.labelLeft + ' + ' + spacing.compact + ')',
       paddingRight: spacing.nested,
       display: 'inline-block',
       marginTop: spacing.micro,
     },
-    '& li label > select': {
+    '& .layer-switcher-namespace-label > button': {
+      font: 'inherit',
+      color: 'inherit',
+      padding: 0,
+      border: 0,
+      background: 'transparent',
+      cursor: 'pointer',
+      '&:hover': { textDecoration: 'underline' },
+      '&[aria-pressed="true"]': { color: colors.accent },
+    },
+    '& li label > select, & .layer-switcher-namespace-label > select': {
       display: 'inline-block',
       height: 'var(--theme-spacing-1-75, 14px)',
       lineHeight: 'var(--theme-spacing-1-75, 14px)',
@@ -138,7 +148,7 @@ export const getStyles = () => ({
       borderRadius: 'var(--theme-radius-default, 4px)',
       backgroundColor: colors.borderWeak,
     },
-    '& .group button': {
+    '& .group > button': {
       position: 'absolute',
       left: 0,
       display: 'inline-flex',
@@ -156,7 +166,7 @@ export const getStyles = () => ({
       fontSize: 'var(--theme-font-size-small, 12px)',
       lineHeight: 1,
     },
-    '& .group button:hover, & .group button:focus': {
+    '& .group > button:hover, & .group > button:focus': {
       background: colors.backgroundPrimary,
     },
     '& .layer-switcher-group-icon': {

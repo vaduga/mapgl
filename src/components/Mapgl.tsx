@@ -60,6 +60,8 @@ const Mapgl = ({
   const graphVersion = getGraphVersion(graph);
   const clusters = Array.from(graph.subgraphsBreadthFirst()) as Graph[];
   const graphs: Graph[] = [graph as Graph].concat(clusters);
+  const [selectedNamespaceId, setSelectedNamespaceId] = useState<string>();
+  const focusNamespaceId = clusters.some(({ id }) => id === selectedNamespaceId) ? selectedNamespaceId : undefined;
 
   // isRouted is the only 'layer' that is active even in indeterminate state
   const [isRouted = true] = visLayers.getVisState(null, colTypes.Routed, colTypes.Routed) ?? [];
@@ -136,6 +138,7 @@ const Mapgl = ({
         edgeLabels: options.common?.isShowEdgeLabels ?? false,
         animateAllEdges: options.common?.isShowEdgeLabels ?? false,
         focusNamespace: replaceVariables(options.common?.focusNamespace ?? ''),
+        focusNamespaceId,
         nodeCards: Boolean((options.basemap?.config as { nodeCards?: boolean } | undefined)?.nodeCards),
         onHover: onDeckHover,
         svgIconState: panel.svgIconState,
@@ -162,6 +165,7 @@ const Mapgl = ({
       renderPreparation,
       options,
       replaceVariables,
+      focusNamespaceId,
       theme2,
       time,
       panel.layers,
@@ -197,6 +201,13 @@ const Mapgl = ({
           className: '',
           bindings: {
             visibility: visLayers,
+            namespaceFocus: isLogic
+              ? {
+                  ids: new Set(clusters.map(({ id }) => id)),
+                  selectedId: focusNamespaceId,
+                  select: (id) => setSelectedNamespaceId((current) => (current === id ? undefined : id)),
+                }
+              : undefined,
             readComments: () => panel.scene.render.commentFeatures,
             setVisibility: (layer, visible, style) => panel.setVisibility(layer, visible, style),
           },
@@ -204,7 +215,7 @@ const Mapgl = ({
         }}
       />
     );
-  }, [visLayers, panel.scene.render.commentFeatures]);
+  }, [visLayers, panel.scene.render.commentFeatures, clusters, isLogic, focusNamespaceId, panel]);
 
   const memoMenu = useMemo(() => {
     return (

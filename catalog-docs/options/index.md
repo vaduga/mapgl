@@ -40,6 +40,7 @@ New graph-mode panels start with a small mock topology until a real **Vertex A**
 Outside the layer editor:
 
 - **Layer switcher**: show or hide the layer toggle UI.
+- **Highlight namespace**: enter full namespace path, or last segment. Dashboard variables are supported.
 - **Edge legend**: show legend for edge thresholds.
 - **Groups legend**: show legend for node groups.
 - **Hide diagnostic messages**: suppress graph-frame diagnostic alerts in dashboard and panel edit mode.

@@ -7,6 +7,7 @@ import type { PanelController } from '../runtime/PanelController';
 import type { EffectiveRenderState } from '../runtime/GraphScene';
 import type { GraphFrameSnapshot } from '../graph/frame/types';
 import { getGraphNsLabel, getNodeData, type Graph, type Node, type Edge } from '../graph/main';
+import { splitNsId } from '../graph/utils/utils.graph';
 import { getEdgesGeometry, type EdgeGeometryInput, type PreparedEdgeGeometry } from '../graph/utils/utils.graph-geom';
 import {
   getLayoutSubgraphBoundaries,
@@ -57,8 +58,10 @@ export interface RenderPresentation {
   readonly edgeLabels?: boolean;
   /** Animate every eligible edge without focus. */
   readonly animateAllEdges?: boolean;
-  /** Namespace box drawn highlighted (matched against the box's last label segment). */
+  /** Match a full namespace label first, then fall back to the last path segment. */
   readonly focusNamespace?: string;
+  /** Namespace selected by ID in the layer switcher. */
+  readonly focusNamespaceId?: string;
   /** Nodes drawn as cards holding their label (the layout sized them so). */
   readonly nodeCards?: boolean;
   readonly labelsInNodes?: boolean;
@@ -158,20 +161,26 @@ export interface BoundaryCollection {
   features: BoundaryFeature[];
 }
 
-/** Last segment of a nested namespace ("outside.EMEA" -> "EMEA"): the parent box shows the rest. */
-function boxTitle(feature: BoundaryFeature): string {
-  const label = feature.properties.namespaceLabel ?? '';
-  return label.slice(label.lastIndexOf('.') + 1);
+function namespaceTitle(id: string): string {
+  return splitNsId(id).at(-1) ?? '';
 }
 
-function isFocusBox(feature: BoundaryFeature, p: RenderPresentation): boolean {
-  return !!p.focusNamespace && boxTitle(feature) === p.focusNamespace;
+function focusedNamespaceIds(graphs: readonly Graph[], p: RenderPresentation): string[] {
+  if (p.focusNamespaceId !== undefined) {
+    return [p.focusNamespaceId];
+  }
+  const query = p.focusNamespace?.trim();
+  if (!query) {
+    return [];
+  }
+  const exact = graphs.filter((graph) => (getGraphNsLabel(graph) ?? graph.id) === query);
+  return (exact.length ? exact : graphs.filter((graph) => namespaceTitle(graph.id) === query)).map((graph) => graph.id);
 }
 
 const FOCUS_BOX = [50, 116, 217] as const; // Grafana blue
 
-function boxStyle(feature: BoundaryFeature, p: RenderPresentation) {
-  if (isFocusBox(feature, p)) {
+function boxStyle(focused: boolean, p: RenderPresentation) {
+  if (focused) {
     return { fill: [...FOCUS_BOX, p.isDark ? 40 : 20], line: [...FOCUS_BOX, 255], title: [...FOCUS_BOX, 255] };
   }
   return p.isDark
@@ -624,6 +633,10 @@ export function buildPrimaryLayers(
     );
   }
   if (p.bounds && prepared.bounds.features.length) {
+    const focusIds = focusedNamespaceIds(input.graphs.slice(1), p);
+    const focused = new Set(focusIds);
+    const isFocusBox = (feature: BoundaryFeature) => focused.has(feature.properties.id);
+    const focusTrigger = JSON.stringify(focusIds);
     const props = { ...common, id: 'bbox-polygons', rects: prepared.bounds, biCols: prepared.collections };
     bounds.push(
       ...normalizeLayers(
@@ -635,21 +648,21 @@ export function buildPrimaryLayers(
               pickable: false,
               filled: true,
               stroked: true,
-              getFillColor: (f: any) => boxStyle(f, p).fill,
-              getLineColor: (f: any) => boxStyle(f, p).line,
-              getLineWidth: (f: any) => (isFocusBox(f, p) ? 2 : BBOX_OUTLINE_WIDTH * 2),
+              getFillColor: (f: any) => boxStyle(isFocusBox(f), p).fill,
+              getLineColor: (f: any) => boxStyle(isFocusBox(f), p).line,
+              getLineWidth: (f: any) => (isFocusBox(f) ? 2 : BBOX_OUTLINE_WIDTH * 2),
               lineWidthUnits: 'pixels',
-              getDashArray: (f: any) => (isFocusBox(f, p) ? [0, 0] : [4, 3]),
+              getDashArray: (f: any) => (isFocusBox(f) ? [0, 0] : [4, 3]),
               dashUnits: 'pixels',
               dashJustified: true,
               extensions: [new PathStyleExtension({ dash: true })],
               // Fill must not hide the lines drawn over it.
               parameters: { depthWriteEnabled: false },
               updateTriggers: {
-                getFillColor: [p.focusNamespace, p.isDark],
-                getLineColor: [p.focusNamespace, p.isDark],
-                getLineWidth: [p.focusNamespace],
-                getDashArray: [p.focusNamespace],
+                getFillColor: [focusTrigger, p.isDark],
+                getLineColor: [focusTrigger, p.isDark],
+                getLineWidth: [focusTrigger],
+                getDashArray: [focusTrigger],
               },
             } as any)
       )
@@ -659,9 +672,9 @@ export function buildPrimaryLayers(
       const data = prepared.bounds.features.map((feature) => {
         const [[minX, minY], [maxX], [, maxY]] = feature.geometry.coordinates[0];
         return {
-          text: boxTitle(feature),
+          text: namespaceTitle(feature.properties.id),
           coordinates: [Math.min(minX, maxX) + 8, Math.max(minY, maxY) - 6],
-          color: boxStyle(feature, p).title,
+          color: boxStyle(isFocusBox(feature), p).title,
         };
       });
       bounds.push(LineTextLayer({ ...common, id: '-labels', data, visible: true, type: 'bbox' }));
