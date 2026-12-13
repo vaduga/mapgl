@@ -1,4 +1,4 @@
-import { svgToDataURL } from '../utils/svg';
+import { renderSvgAtlasImage, svgToDataURL } from '../utils/svg';
 
 const ARROW_ATLAS_SCALE = 2;
 const ARROW_ATLAS_WIDTH = 256 * ARROW_ATLAS_SCALE;
@@ -47,23 +47,10 @@ const svgAtlas = `<?xml version="1.0" encoding="utf-8"?>
 
 export const iconAtlas = svgToDataURL(svgAtlas);
 
-let iconAtlasImage: HTMLImageElement | null = null;
+let iconAtlasImage: Promise<HTMLCanvasElement> | undefined;
 
-export function getIconAtlasImage(): string | HTMLImageElement {
-  if (typeof Image === 'undefined') {
-    return iconAtlas;
-  }
-
-  if (!iconAtlasImage) {
-    const img = new Image();
-    // Important for Deck/Luma texture initialization in some runtimes.
-    img.width = ARROW_ATLAS_WIDTH;
-    img.height = ARROW_ATLAS_HEIGHT;
-    img.src = iconAtlas;
-    iconAtlasImage = img;
-  }
-
-  return iconAtlasImage;
+export function getIconAtlasImage(): Promise<HTMLCanvasElement> {
+  return (iconAtlasImage ??= renderSvgAtlasImage(iconAtlas));
 }
 
 const imageScale = ARROW_ATLAS_SCALE;

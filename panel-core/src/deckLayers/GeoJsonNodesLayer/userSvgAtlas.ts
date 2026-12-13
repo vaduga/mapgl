@@ -1,7 +1,7 @@
 import { getNodeIconAtlasSourceSize, getPackedSvgIcon } from './svgIconAtlas';
 import { getMaxNodeIconSizesByVariant } from './nodeGeometry';
 import { toRgbaString } from '../utils/color';
-import { getTintedSvgIcon, resolveSvgTintMode, type SvgIconRecord, type SvgTintMode } from '../utils/svg';
+import { decodeAtlasImage, getTintedSvgIcon, resolveSvgTintMode, type SvgIconRecord, type SvgTintMode } from '../utils/svg';
 
 export type UserSvgVariantKeyInput = {
   iconName?: string;
@@ -35,7 +35,9 @@ export type UserSvgAtlasEntry = {
 export type UserSvgIconMapping = Record<string, { x: number; y: number; width: number; height: number; mask: boolean }>;
 
 export type UserSvgAtlas = {
-  iconAtlas: string | null;
+  width: number;
+  height: number;
+  images: Array<{ url: string; x: number; y: number; width: number; height: number }>;
   iconMapping: UserSvgIconMapping;
 };
 
@@ -43,12 +45,6 @@ export const BLANK_USER_SVG_ICON = '__blank_user_svg__';
 
 const ICON_ATLAS_BUFFER = 4;
 const ICON_ATLAS_WIDTH = 1024;
-
-const escapeXmlAttribute = (value: string) => {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
-};
-
-const svgToDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 export const getUserSvgVariantKey = ({
   iconName,
@@ -110,8 +106,9 @@ export const createUserSvgAtlasPlan = (
 };
 
 export const createUserSvgAtlas = (plan: UserSvgAtlasPlan, entries: readonly UserSvgAtlasEntry[]): UserSvgAtlas => {
+  const { width: atlasWidth, height: atlasHeight } = plan.diagnostics;
   if (!plan.sourceTier || !plan.diagnostics.entryCount) {
-    return { iconAtlas: null, iconMapping: {} };
+    return { width: 0, height: 0, images: [], iconMapping: {} };
   }
 
   const entriesByKey = new Map(entries.map((entry) => [entry.key, entry]));
@@ -120,7 +117,7 @@ export const createUserSvgAtlas = (plan: UserSvgAtlasPlan, entries: readonly Use
   const iconMapping: UserSvgIconMapping = {
     [BLANK_USER_SVG_ICON]: { x: plan.sourceTier + 2, y: 1, width: 1, height: 1, mask: false },
   };
-  const images: string[] = [];
+  const images: UserSvgAtlas['images'] = [];
 
   plan.diagnostics.activeKeys.forEach((key, keyIndex) => {
     const entry = entriesByKey.get(key);
@@ -138,14 +135,10 @@ export const createUserSvgAtlas = (plan: UserSvgAtlasPlan, entries: readonly Use
     const y = slotY + Math.floor((plan.sourceTier - height) / 2);
 
     iconMapping[key] = { x, y, width, height, mask: false };
-    images.push(
-      `<image href="${escapeXmlAttribute(entry.url)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" />`
-    );
+    images.push({ url: entry.url, x, y, width, height });
   });
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${plan.diagnostics.width}" height="${plan.diagnostics.height}" viewBox="0 0 ${plan.diagnostics.width} ${plan.diagnostics.height}">${images.join('')}</svg>`;
-
-  return { iconAtlas: svgToDataUrl(svg), iconMapping };
+  return { width: atlasWidth, height: atlasHeight, images, iconMapping };
 };
 
 const isCanvasTintPending = (
@@ -228,35 +221,53 @@ export function createNodeSvgAtlas(
 }
 
 export type DecodedUserSvgAtlas = {
-  url: string;
-  mappingKey: string;
-  image: Promise<HTMLImageElement>;
+  key: string;
+  image: Promise<HTMLCanvasElement>;
   mapping: Promise<UserSvgIconMapping | undefined>;
 };
+
+async function paintUserSvgAtlas(atlas: UserSvgAtlas): Promise<HTMLCanvasElement> {
+  const canvas = document.createElement('canvas');
+  canvas.width = atlas.width;
+  canvas.height = atlas.height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error('Unable to paint the node SVG atlas');
+  }
+
+  // Firefox can finish decoding an SVG atlas while its nested SVG images are
+  // still blank. Decode each cell directly and preserve the planned geometry.
+  const sources = await Promise.all(atlas.images.map(({ url }) => decodeAtlasImage(url).catch(() => undefined)));
+  atlas.images.forEach(({ x, y, width, height }, index) => {
+    const source = sources[index];
+    if (!source?.naturalWidth || !source.naturalHeight) {
+      return;
+    }
+    const scale = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+    const fittedWidth = source.naturalWidth * scale;
+    const fittedHeight = source.naturalHeight * scale;
+    context.drawImage(source, x + (width - fittedWidth) / 2, y + (height - fittedHeight) / 2, fittedWidth, fittedHeight);
+  });
+  return canvas;
+}
 
 export function createDecodedUserSvgAtlas(
   atlas: UserSvgAtlas,
   previous?: DecodedUserSvgAtlas
 ): DecodedUserSvgAtlas | undefined {
-  const { iconAtlas: url, iconMapping } = atlas;
-  if (!url) {
+  if (!atlas.width || !atlas.height) {
     return undefined;
   }
 
-  const mappingKey = JSON.stringify(iconMapping);
-  if (previous?.url === url && previous.mappingKey === mappingKey) {
+  const key = JSON.stringify(atlas);
+  if (previous?.key === key) {
     return previous;
   }
 
-  // IconLayer fetches string props. Decode through the browser's image path so
-  // the atlas only needs img-src permission, then publish its matching mapping.
-  const source = new Image();
-  source.src = url;
-  const image = source.decode().then(() => source);
+  const image = paintUserSvgAtlas(atlas);
   return {
-    url,
-    mappingKey,
+    key,
     image,
-    mapping: image.then(() => iconMapping, () => undefined),
+    mapping: image.then(() => atlas.iconMapping, () => undefined),
   };
 }

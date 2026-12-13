@@ -190,13 +190,18 @@ describe('node shader and SVG interaction contract', () => {
     const originalDecode = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'decode');
     const decode = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(HTMLImageElement.prototype, 'decode', { configurable: true, value: decode });
+    const naturalWidth = jest.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(30);
+    const naturalHeight = jest.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(60);
     try {
       const subLayer = layer.getSubLayerProps({ id: 'points-icon' });
       const instance = new icon.type({ iconAtlas: null, iconMapping: {} }, subLayer, { data: [] });
       expect(instance.props.iconAtlas).toBe(subLayer.iconAtlas);
       expect(instance.props.iconMapping).toBe(subLayer.iconMapping);
       expect(instance.props.data).toEqual([]);
-      expect(await subLayer.iconAtlas).toBeInstanceOf(HTMLImageElement);
+      const canvas = await subLayer.iconAtlas;
+      expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+      expect([canvas.width, canvas.height]).toEqual([1024, 64]);
+      expect(canvas.getContext('2d').drawImage).toHaveBeenCalledWith(expect.any(HTMLImageElement), 15, 0, 30, 60);
       expect((await subLayer.iconMapping)[iconValue]).toMatchObject({ width: 30, height: 60, mask: false });
       const refreshed = createLayer();
       refreshed.state = layer.state; // deck.gl transfers state to the next layer with the same id.
@@ -226,6 +231,8 @@ describe('node shader and SVG interaction contract', () => {
       changed.finalizeState({});
       expect(changed.state.decodedUserSvgAtlas).toBeUndefined();
     } finally {
+      naturalWidth.mockRestore();
+      naturalHeight.mockRestore();
       if (originalDecode) {
         Object.defineProperty(HTMLImageElement.prototype, 'decode', originalDecode);
       } else {

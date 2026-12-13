@@ -91,7 +91,7 @@ export class NodeGeoJsonLayer<ExtraProps extends {}> extends GeoJsonLayer<any, E
   }
 
   renderLayers() {
-    if (!this.props.userSvgAtlas.iconAtlas || !this.props.pointType.split('+').includes('icon')) {
+    if (!this.props.userSvgAtlas.width || !this.props.pointType.split('+').includes('icon')) {
       delete this.state.decodedUserSvgAtlas;
     }
     return super.renderLayers();
@@ -230,7 +230,7 @@ const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
     ? Array.from(featureIds, (featureId: number) => pointProperties?.[featureId])
     : pointProperties;
   const { atlas: userSvgAtlas, getIcon } = createNodeSvgAtlas(activePointProperties, svgIcons, svgIconRevision, onSvgIconReady);
-  const pointType = getNodePointType(pointTypeOverride, Boolean(userSvgAtlas.iconAtlas));
+  const pointType = getNodePointType(pointTypeOverride, Boolean(userSvgAtlas.width));
   const activeProperties = Object.values(activePointProperties ?? {});
 
   const getDonutInput = (properties: any): DonutInput | undefined => {

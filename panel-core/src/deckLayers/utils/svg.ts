@@ -18,6 +18,30 @@ export function svgToDataURL(svg: string) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+export async function decodeAtlasImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  if (typeof image.decode !== 'function') {
+    return loadImageElement(url);
+  }
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+// Upload raster pixels to WebGL only after the SVG has decoded and painted.
+export async function renderSvgAtlasImage(url: string): Promise<HTMLCanvasElement> {
+  const image = await decodeAtlasImage(url);
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context || !canvas.width || !canvas.height) {
+    throw new Error('SVG atlas has no drawable image');
+  }
+  context.drawImage(image, 0, 0);
+  return canvas;
+}
+
 export function resolveSvgTintMode(
   svgIcon: SvgIconRecord | undefined,
   requestedMode: SvgTintMode = 'none'

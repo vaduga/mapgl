@@ -194,7 +194,7 @@ export const EdgeArrowLayer = (props) => {
     getSize: (d: ArrowItem) => getArrowSize(d.feature),
     getColor: (d: ArrowItem) => (d.feature.skip ? [0, 0, 0, 0] : getArrowColor(d.feature, props.overlayEnabled)),
 
-    // Deck typings in this build are stricter than runtime support for HTMLImageElement.
+    // deck.gl accepts an asynchronous canvas atlas at runtime.
     iconAtlas: getIconAtlasImage() as any,
     iconMapping,
     getIcon: () => (isLogic && sizeUnits === 'pixels' ? 'triangle-n-ex' : 'triangle-n'),

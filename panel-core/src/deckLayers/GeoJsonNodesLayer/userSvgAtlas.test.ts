@@ -76,13 +76,13 @@ describe('user SVG variant keys', () => {
       { key, url: 'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E', width: 60, height: 30 },
     ]);
 
-    expect(atlas.iconAtlas).toMatch(/^data:image\/svg\+xml/);
+    expect([atlas.width, atlas.height]).toEqual([1024, 64]);
     expect(atlas.iconMapping[BLANK_USER_SVG_ICON]).toEqual({ x: 62, y: 1, width: 1, height: 1, mask: false });
     expect(atlas.iconMapping[key]).toEqual({ x: 0, y: 15, width: 60, height: 30, mask: false });
 
-    const markup = decodeURIComponent(atlas.iconAtlas!.split(',')[1]);
-    expect(markup).toContain('width="1024" height="64"');
-    expect(markup).toContain('href="data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E"');
+    expect(atlas.images).toEqual([
+      { url: 'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E', x: 0, y: 15, width: 60, height: 30 },
+    ]);
   });
 });
 
