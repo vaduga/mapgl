@@ -150,3 +150,28 @@ Use:
 - **Markup recolor** for SVGs that recolor cleanly through markup
 - **Canvas tint** for SVGs that do not recolor reliably through markup but look correct when tinted as rendered pixels
 - **None** when the original SVG artwork should stay unchanged
+
+## Saved node groups
+
+On the selected markers layer, **Apply** is `options.dataLayers[i].config.style.useGroups` (boolean). **Tags** is `options.dataLayers[i].config.tags` (the name of the field containing the tags). User-created groups are objects in `options.dataLayers[i].config.groups`. This example is one group object:
+
+```json
+{
+  "label": "Critical routers",
+  "iconName": "networking/server",
+  "color": "red",
+  "svgTintMode": "markup",
+  "overrides": [
+    { "name": "role", "type": "string", "value": "router" },
+    { "name": "thrColor", "type": "enum", "value": ["red"] }
+  ]
+}
+```
+
+| Group control | Key on the group object | Saved value |
+| --- | --- | --- |
+| Legend label, SVG icon, color override | `label`, `iconName`, `color` | Strings. Omit `color` to inherit the resolved node color. |
+| Fixed node size, line width | `size`, `width` | Numbers. |
+| Dashed edge line | `isDashed` | Boolean. |
+| Icon render mode | `svgTintMode` | `"none"`, `"markup"`, or `"canvasTint"`. |
+| Match conditions | `overrides` | Array. Each condition stores the field name, field type and match value. For string and number fields, enter a comma-separated string. For `thrColor`, use an array of color names. |

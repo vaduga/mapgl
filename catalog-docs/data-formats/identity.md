@@ -16,6 +16,8 @@ sidebar_position: 1
 
 ## Namespace rules
 
+Set namespace field names at `options.dataLayers[i].optional.vertexA_NS` and `options.dataLayers[i].optional.vertexB_NS` on the markers layer. Set the delimiter at `options.dataLayers[i].optional.nsSeparator`.
+
 - Namespaces apply in graph mode.
 - Geo mode uses one shared namespace, `external`; configured namespace fields and custom defaults are ignored there.
 - The default namespace in graph mode is `external`.

@@ -6,6 +6,8 @@ sidebar_position: 3
 
 ## Field semantics
 
+For the panel JSON that selects each field, refer to [saved layer field mappings](../options/nodes-and-links.md#saved-layer-field-mappings).
+
 - **Data**: optional frame/query filter for a layer.
 - **Vertex A**: source node ID field. This is the main node identity field.
 - **Vertex B**: target node ID or path definition. If set, Mapgl can generate links.

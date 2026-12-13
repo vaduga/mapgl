@@ -4,7 +4,7 @@ description: "Set up the Mapgl panel, choose a basemap, and map topology fields.
 sidebar_position: 2
 ---
 
-Configure these fields in the Grafana panel editor. Configuration keys in the reference and dashboard examples identify the corresponding saved options.
+Configure these fields in the Grafana panel editor. Use the [Panel JSON reference](panel-json.md) to locate each control in a saved dashboard.
 
 ## Editor layout
 
@@ -37,15 +37,18 @@ New graph-mode panels start with a small mock topology until a real **Vertex A**
 
 ## Other panel options
 
-Outside the layer editor:
+These paths start at the panel object.
 
-- **Layer switcher**: show or hide the layer toggle UI.
-- **Highlight namespace**: enter full namespace path, or last segment. Dashboard variables are supported.
-- **Edge legend**: show legend for edge thresholds.
-- **Groups legend**: show legend for node groups.
-- **Hide diagnostic messages**: suppress graph-frame diagnostic alerts in dashboard and panel edit mode.
-- **Meters for sizing**: scale sizes in Geo mode by map zoom.
-- **VertexA name label in alert annotation**: field name used in alert annotation labels.
+| Editor control | Panel JSON path | Value |
+| --- | --- | --- |
+| Layer switcher | `options.common.isShowSwitcher` | Boolean. Show the layer visibility controls. |
+| Highlight namespace | `options.common.focusNamespace` | String. Full namespace path, last segment, or dashboard variable. |
+| Edge legend | `options.common.isShowEdgeLegend` | Boolean. Show edge thresholds. |
+| Groups legend | `options.common.isShowLegend` | Boolean. Show node groups. |
+| Edge labels and animation always on | `options.common.isShowEdgeLabels` | Boolean. Show idle edge labels and animate routed curves. |
+| Hide diagnostic messages | `options.common.hideDiagnostics` | Boolean. Suppress graph-frame diagnostic alerts. |
+| Meters for sizing | `options.common.isMeters` | Boolean. Size in meters in Geo mode. |
+| VertexA name label in alert annotation | `options.common.locLabelName` | String. Name of the annotation label containing the node ID. |
 
 ## Practical advice
 

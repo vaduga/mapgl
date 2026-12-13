@@ -6,6 +6,8 @@ sidebar_position: 2
 
 ## Edge key behavior
 
+On the markers layer at `options.dataLayers[i]`, set `locField` to the source column name, `parField` to the target or path column name, and `optional.edgeId` to the link identity column name. Route arrays belong in query rows.
+
 | Case                                                  | Edge key                        | Result                                                                                                 |
 | ----------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | No **Edge ID** configured                             | `Vertex A + "-" + final target` | the first row for the inferred key supplies the link properties and route. Later rows with that key do not create or update the link |

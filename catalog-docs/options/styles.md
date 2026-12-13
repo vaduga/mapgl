@@ -127,3 +127,32 @@ Focusing an edge reveals and emphasizes its configured labels even when **Other 
 An Arc link tapers continuously from side A's line width at the source to side B's line width at the target.
 
 Field-driven line width uses the same endpoint semantics as node size: Min is rendered at the normalized low end and Max at the normalized high end. A Min value greater than Max creates a descending scale.
+
+## Saved style settings
+
+Start at `options.dataLayers[i].config` on the intended **Markers and links** layer. The node style object is `style`, the edge style is `edgeStyle`, and the two arc end styles are `arcStyle.sideA` (source) and `arcStyle.sideB` (target). For example, the middle label's field is `options.dataLayers[i].config.edgeStyle.text.field`.
+
+| Control | Key within the style object | Saved value |
+| --- | --- | --- |
+| Size or line width | `size.fixed` | Number. For fixed sizing, clear any prior `size.field`. |
+| Field-driven size or line width | `size.field`, `size.min`, `size.max` | Numeric field name and the two numeric output sizes. |
+| Color | `color.fixed`, `color.field` | A color string for fixed color, or a field name for Grafana field color. Clear a prior field binding when switching to fixed. |
+| Fill opacity | `opacity` | Number from 0 to 1. |
+| Text label | `text.mode`, `text.fixed`, `text.field` | Use `"fixed"` with literal text in `fixed`, `"field"` with a field name in `field`, or `"template"` with a template in `fixed`. |
+| Font size | `textConfig.fontSize` | Number. Each label can have its own font size. |
+| Arrow direction | `arrow` | Edge: `0` None, `1` Forward, `-1` Reverse, `2` Both. Arc sides support `0`, `1`, `-1`. |
+
+For a **node gauge**, set `options.dataLayers[i].config.style.arcs` to an array with one metric section. This fragment belongs inside the layer's `config.style` object:
+
+```json
+{
+  "arcs": [{ "field": "severity", "fixed": "green" }],
+  "arcOptions": { "gradient": false }
+}
+```
+
+For the gauge geometry, set `barWidthFactor` (0.1 to 1), `segments` (integer, 1 to 100), and `segmentSpacing` (0 to 1) under `options.dataLayers[i].config.style.arcOptions`. The booleans `showThresholds` and `gradient` are in that same object. The Gradient control appears for a single metric section using **From thresholds**.
+
+A section containing only `fixed` draws a solid ring. Set the metric's range and colors in Grafana at `fieldConfig.defaults.min`, `fieldConfig.defaults.max`, `fieldConfig.defaults.color.mode`, and `fieldConfig.defaults.thresholds`, or apply those properties to the metric with a [field override](inspection.md#saved-tooltip-settings).
+
+For **Arc styles** on links, set `options.dataLayers[i].config.showStat2` to `true`. Bind the capacity metric at `options.dataLayers[i].config.arcConfig.capacity.field`, or use `{"fixed":1}` as the capacity object for **Calculated**. The height multiplier is `options.dataLayers[i].config.arcConfig.height` (0 to 1). The switch for idle labels and routed animation is `options.common.isShowEdgeLabels`.

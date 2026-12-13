@@ -110,3 +110,22 @@ payment-service postgres-primary    trace-42  41
 ```
 
 The two rows are adjacent and the second begins where the first ends, so `trace-42` is displayed as one ordered route. Fields such as duration or cost remain available for the matching route portion in the edge tooltip.
+
+## Saved layer field mappings
+
+Each path below is relative to the selected **Markers and links** layer at `options.dataLayers[i]` (`type: "markers"`). Field selectors store names from the query result after Grafana transformations. For example, if the column named `src` contains the ID `api`, set `options.dataLayers[i].locField` to `"src"`.
+
+| Layer control | Key on the layer | Saved value |
+| --- | --- | --- |
+| Data | `query` | Frame matcher object, for example `{"id":"byRefId","options":"A"}` for query A. Omit for no frame filter. |
+| Vertex A | `locField` | Source node ID field name. |
+| Vertex B | `parField` | Target ID or path field name. |
+| Edge ID | `optional.edgeId` | Link identity field name. |
+| Vertex A namespace | `optional.vertexA_NS` | Source or per-path namespace field name. |
+| Vertex B namespace | `optional.vertexB_NS` | Target namespace field name. |
+| Namespace layers separator | `optional.nsSeparator` | One- or two-symbol string, default `"."`. |
+| Search by | `optional.searchProps` | Array of field names, for example `["hostname","site"]`. |
+| Location mode | `location.mode` | `"auto"` for automatic detection or `"coords"` to select coordinate fields. Other modes are `"geojson"`, `"geohash"`, and `"lookup"`. |
+| Longitude, Latitude | `location.longitude`, `location.latitude` | Field names in Coords mode, for example `"lon"` and `"lat"`. |
+| GeoJSON, Geohash | `location.geojson`, `location.geohash` | Name of the point geometry or geohash field for the selected mode. |
+| Lookup | `location.lookup`, `location.gazetteer` | Name of the lookup field and path to the gazetteer. |

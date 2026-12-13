@@ -13,3 +13,25 @@ A routed segment shows the data for that portion of the path. A direct arc shows
 ## Find and filter
 
 Use node search to select a node and move the view to it. Select legend groups to show their combined nodes. Clear the group selection to show all eligible groups. Links appear when both endpoints pass the active filters. The **Annotations** toggle controls the annotation overlay.
+
+## Saved tooltip settings
+
+Enable tooltips with `options.dataLayers[i].isShowTooltip` and choose fields with `options.dataLayers[i].displayProperties` on the intended layer. For example, merge this fragment into a markers layer to show two properties:
+
+```json
+{ "isShowTooltip": true, "displayProperties": ["hostname", "latency_ms"] }
+```
+
+Grafana formatting and data links live on the panel's `fieldConfig`. The default keys include `displayName`, `unit`, `decimals`, `mappings`, `noValue`, and `links` under `fieldConfig.defaults`. To format a single metric, add an entry to `fieldConfig.overrides`. For example, this override displays latency in milliseconds with one decimal place:
+
+```json
+{
+  "matcher": { "id": "byName", "options": "latency_ms" },
+  "properties": [
+    { "id": "unit", "value": "ms" },
+    { "id": "decimals", "value": 1 }
+  ]
+}
+```
+
+Hover, pinned selection and active legend filters are dashboard interactions. Configure the fields available to node search with the layer's `optional.searchProps`.

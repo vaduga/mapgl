@@ -14,7 +14,27 @@ api,db
 db,
 ```
 
-Mapgl draws two nodes connected by one link.
+Mapgl draws two nodes connected by one link. For a new panel receiving that table from query A, the corresponding panel JSON fragment is:
+
+```json
+{
+  "type": "vaduga-mapgl-panel",
+  "options": {
+    "basemap": { "name": "Basemap", "type": "blank" },
+    "view": { "id": "fit", "allLayers": true, "zoom": 15 },
+    "dataLayers": [
+      {
+        "name": "Services",
+        "type": "markers",
+        "query": { "id": "byRefId", "options": "A" },
+        "locField": "src",
+        "parField": "dst",
+        "config": {}
+      }
+    ]
+  }
+}
+```
 
 ## Parallel and multi-hop links
 

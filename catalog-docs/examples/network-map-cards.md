@@ -28,8 +28,10 @@ nodes in C, or merge makes a new node for each extra row.
 
 ## Configure the panel
 
+Use the [layout paths](../options/layout.md#saved-layout-options), [layer field mappings](../options/nodes-and-links.md#saved-layer-field-mappings), and [style settings](../options/styles.md#saved-style-settings) when editing the dashboard JSON.
+
 1. Under **Basemap layer**, choose **Node Graph ortho**. For the arrangement shown above, select **ELK**, left-to-right layout, **Rectilinear** routing and **Node cards**.
 2. In **Markers and links**, map **Vertex A** to `src_id`, **Vertex B** to `dst_id` and **Edge ID** to `edge_id`. Map the two namespace fields to `src_box` and `dst_box`. The dot separator nests boxes such as `outside.EU`.
-3. In **Node Styles**, select **Template** for the text. The editor is single-line and sanitizes newline characters. To create a two-line card label, set `dataLayers[].config.style.text.fixed` directly in the saved dashboard JSON, with `\n` between the lines, for example `${src_label}\n↑ ${Value #F}  ↓ ${Value #G}`. Edge label templates use `edgeStyle.text.fixed` or `arcStyle.sideA.text.fixed` / `sideB.text.fixed`. Set the traffic fields’ units in Grafana so each card displays formatted rates.
+3. In **Node Styles**, select **Template** for the text. The editor is single-line and sanitizes newline characters. To create a two-line card label, set `options.dataLayers[i].config.style.text.fixed` directly in the saved dashboard JSON, with `\n` between the lines, for example `${src_label}\n↑ ${Value #F}  ↓ ${Value #G}`. Within the same layer’s `config`, edge label templates use `edgeStyle.text.fixed` or `arcStyle.sideA.text.fixed` / `sideB.text.fixed`. Set the traffic fields’ units in Grafana so each card displays formatted rates.
 4. In **Edge Styles**, select Forward arrows, size by `Value #A`, and use the deny count (`Value #B`) for color and the middle label. In **Arc styles**, use `Value #D` for the source label and `Value #E` for the target label.
 5. Enable routed links in the layer switcher and focus a link to read its labels. To show them before selection, enable **Edge labels and animation always on**.
