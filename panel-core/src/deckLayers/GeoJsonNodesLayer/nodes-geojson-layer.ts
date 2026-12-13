@@ -3,15 +3,16 @@ import {
   PolygonLayer,
   TextLayer,
   IconLayer,
+  type IconLayerProps,
   PathLayer,
   _MultiIconLayer,
   _TextBackgroundLayer,
   SolidPolygonLayer,
 } from '@deck.gl/layers';
+import type { DefaultProps, LayerContext } from '@deck.gl/core';
 import { CollisionFilterExtension, DataFilterExtension } from '@deck.gl/extensions';
 import { positionTransformProps, withPositionTransform } from '../positionTransform';
 
-import { getPackedSvgIcon } from './svgIconAtlas';
 import {
   DonutCircleLayer,
   createDonutAtlas,
@@ -21,17 +22,15 @@ import {
   getDonutRecord,
   type DonutInput,
 } from '../DonutCircleLayer';
-import { getTintedSvgIcon, resolveSvgTintMode } from '../utils/svg';
 import {
-  BLANK_USER_SVG_ICON,
-  createUserSvgAtlas,
-  createUserSvgAtlasPlan,
-  getUserSvgVariantKey,
-  type UserSvgAtlasEntry,
+  createDecodedUserSvgAtlas,
+  createNodeSvgAtlas,
+  type DecodedUserSvgAtlas,
+  type UserSvgAtlas,
 } from './userSvgAtlas';
 import { isVisible } from '../utils/visibility';
 import { getLayoutCardBox } from '../../graph/utils/layout-geometry';
-import { toRGB4Array, toRgbaString } from '../utils/color';
+import { toRGB4Array } from '../utils/color';
 import { getNodeLayerVisibility, getNodePointType } from './nodeRenderPlan';
 import {
   GAUGE_VALUE_FONT_FAMILY,
@@ -39,7 +38,6 @@ import {
   getFittedGaugeValueTextSize,
   getFittedIconSize,
   getGaugeValueContentBoxSide,
-  getMaxNodeIconSizesByVariant,
   getResolvedNodeArcOptions,
   getResolvedNodeArcColors,
   getResolvedNodeGauge,
@@ -54,7 +52,17 @@ import { resolveArcOptions } from '../../style/types';
 const PositionDonutLayer = withPositionTransform(DonutCircleLayer);
 const PositionMultiIconLayer = withPositionTransform(_MultiIconLayer);
 const PositionTextBackgroundLayer = withPositionTransform(_TextBackgroundLayer);
-const PositionIconLayer = withPositionTransform(IconLayer);
+const TransformedIconLayer = withPositionTransform(IconLayer);
+export class PositionIconLayer extends TransformedIconLayer {
+  static layerName = 'PositionIconLayer';
+
+  constructor(...props: Array<Partial<IconLayerProps>>) {
+    // GeoJsonLayer forwards its default null atlas before applying sublayer
+    // overrides. Give deck.gl one value per prop so it cannot retain both the
+    // forwarded null and the overriding promise in its async prop state.
+    super(Object.assign({}, ...props));
+  }
+}
 const PositionSolidPolygonLayer = withPositionTransform(SolidPolygonLayer, ['vertexPositions', 'nextVertexPositions']);
 const PositionPathLayer = withPositionTransform(PathLayer, [
   'instanceLeftPositions',
@@ -62,6 +70,38 @@ const PositionPathLayer = withPositionTransform(PathLayer, [
   'instanceEndPositions',
   'instanceRightPositions',
 ]);
+
+export class NodeGeoJsonLayer<ExtraProps extends {}> extends GeoJsonLayer<any, ExtraProps & { userSvgAtlas: UserSvgAtlas }> {
+  static layerName = 'NodeGeoJsonLayer';
+  static defaultProps: typeof GeoJsonLayer.defaultProps & DefaultProps<{ userSvgAtlas: UserSvgAtlas | null }> = {
+    ...GeoJsonLayer.defaultProps,
+    userSvgAtlas: { type: 'object', value: null },
+  };
+  declare state: GeoJsonLayer['state'] & { decodedUserSvgAtlas?: DecodedUserSvgAtlas };
+
+  protected getSubLayerProps(props: { id?: string } = {}) {
+    const subLayerProps = super.getSubLayerProps(props);
+    if (props.id === 'points-icon') {
+      const atlas = createDecodedUserSvgAtlas(this.props.userSvgAtlas, this.state.decodedUserSvgAtlas);
+      this.state.decodedUserSvgAtlas = atlas;
+      subLayerProps.iconAtlas = atlas?.image ?? null;
+      subLayerProps.iconMapping = atlas?.mapping ?? {};
+    }
+    return subLayerProps;
+  }
+
+  renderLayers() {
+    if (!this.props.userSvgAtlas.iconAtlas || !this.props.pointType.split('+').includes('icon')) {
+      delete this.state.decodedUserSvgAtlas;
+    }
+    return super.renderLayers();
+  }
+
+  finalizeState(context: LayerContext) {
+    delete this.state.decodedUserSvgAtlas;
+    super.finalizeState(context);
+  }
+}
 
 type LogicTextDatum = {
   coordinates: [number, number];
@@ -151,19 +191,6 @@ const buildLogicTextLayerData = (
   return data;
 };
 
-const isCanvasTintPending = (
-  svgIcon: any,
-  tintColor: string | undefined,
-  resolvedTintMode: string,
-  renderSize: number
-) => {
-  if (resolvedTintMode !== 'canvasTint' || !svgIcon || !tintColor) {
-    return false;
-  }
-
-  return !svgIcon.colorVariants?.[`canvasTint:${tintColor}:${renderSize}`];
-};
-
 const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
   const {
     biCol,
@@ -197,70 +224,14 @@ const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
   const svgIcons = svgIconState?.icons ?? {};
   const svgIconRevision = svgIconState?.revision ?? 0;
 
-  const resolveUserSvgVariant = (properties: any) => {
-    const { group } = properties?.style || {};
-    const iconName = group?.iconName;
-    const svgIcon = iconName && svgIcons[iconName];
-    const requestedTintMode = group?.svgTintMode ?? 'none';
-    const tintMode = resolveSvgTintMode(svgIcon, requestedTintMode);
-    const requestedTintColor = group?.color ? toRgbaString(group.color) : properties?.thrColor;
-    const tintColor = tintMode === 'none' ? undefined : requestedTintColor;
-    const key = svgIcon
-      ? getUserSvgVariantKey({ iconName, tintMode, tintColor, revision: svgIconRevision })
-      : undefined;
-
-    return { key, iconName, svgIcon, tintMode, tintColor };
-  };
-
-  // Deck.gl auto-packs every distinct icon id into its texture atlas. Use one
-  // shared, atlas-safe source resolution for all active variants; getIconSize
-  // still scales every node independently and changing node sizes does not add
-  // new atlas entries.
   const pointProperties = biCol?.points?.properties;
   const featureIds = biCol?.points?.featureIds?.value;
   const activePointProperties = featureIds
     ? Array.from(featureIds, (featureId: number) => pointProperties?.[featureId])
     : pointProperties;
-  const maxIconSizesByVariant = getMaxNodeIconSizesByVariant(activePointProperties, (properties) => {
-    return resolveUserSvgVariant(properties).key;
-  });
-  const hasActiveUserSvg = maxIconSizesByVariant.size > 0;
-  const pointType = getNodePointType(pointTypeOverride, hasActiveUserSvg);
-  const userSvgAtlasPlan = createUserSvgAtlasPlan(maxIconSizesByVariant, {
-    revision: svgIconRevision,
-    devicePixelRatio: globalThis.devicePixelRatio ?? 1,
-  });
-  const packedIconSize = userSvgAtlasPlan.sourceTier;
-  const activeProperties = Object.values(activePointProperties ?? {}) as any[];
-  const userSvgAtlasEntries: UserSvgAtlasEntry[] = [];
-  const collectedUserSvgKeys = new Set<string>();
-
-  for (const properties of activeProperties) {
-    const { key, svgIcon, tintMode, tintColor } = resolveUserSvgVariant(properties);
-    if (!key || collectedUserSvgKeys.has(key)) {
-      continue;
-    }
-    collectedUserSvgKeys.add(key);
-
-    const tintedSvgIcon = getTintedSvgIcon(svgIcon, tintColor, {
-      mode: tintMode,
-      onReady: onSvgIconReady,
-      renderSize: tintMode === 'canvasTint' ? packedIconSize : undefined,
-    });
-    const canvasTintPending = isCanvasTintPending(svgIcon, tintColor, tintMode, packedIconSize);
-    const packedSvgIcon =
-      tintMode === 'canvasTint' && !canvasTintPending ? tintedSvgIcon : getPackedSvgIcon(tintedSvgIcon, packedIconSize);
-
-    if (packedSvgIcon?.svgDataUrl && packedSvgIcon.width && packedSvgIcon.height) {
-      userSvgAtlasEntries.push({
-        key,
-        url: packedSvgIcon.svgDataUrl,
-        width: packedSvgIcon.width,
-        height: packedSvgIcon.height,
-      });
-    }
-  }
-  const userSvgAtlas = createUserSvgAtlas(userSvgAtlasPlan, userSvgAtlasEntries);
+  const { atlas: userSvgAtlas, getIcon } = createNodeSvgAtlas(activePointProperties, svgIcons, svgIconRevision, onSvgIconReady);
+  const pointType = getNodePointType(pointTypeOverride, Boolean(userSvgAtlas.iconAtlas));
+  const activeProperties = Object.values(activePointProperties ?? {});
 
   const getDonutInput = (properties: any): DonutInput | undefined => {
     const gauge = properties?.style?.gauge;
@@ -340,7 +311,7 @@ const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
     return getResolvedTextPixelOffset(d, selectedIdFor(d), { gap: 0 });
   };
 
-  return new GeoJsonLayer({
+  return new NodeGeoJsonLayer({
     id: `graph-nodes-view${idSuffix}`,
     visible,
     highlightColor,
@@ -351,8 +322,7 @@ const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
     //   depthTest: false
     // },
     pointType,
-    iconAtlas: userSvgAtlas.iconAtlas,
-    iconMapping: userSvgAtlas.iconMapping,
+    userSvgAtlas,
     getText: getNodeText,
     getTextAlignmentBaseline: isPlaceholderTextMode ? undefined : 'top',
     getTextAnchor: isPlaceholderTextMode ? undefined : 'middle',
@@ -368,7 +338,7 @@ const NodesGeojsonLayer = (props: any): GeoJsonLayer<any> => {
     getPointRadius: (d) => {
       return getResolvedPointRadius(d, selectedIdFor(d));
     },
-    getIcon: (d) => resolveUserSvgVariant(d.properties).key ?? BLANK_USER_SVG_ICON,
+    getIcon,
     iconSizeScale: 1,
     getIconSize: (d) => {
       return getNodeIconSize(d);

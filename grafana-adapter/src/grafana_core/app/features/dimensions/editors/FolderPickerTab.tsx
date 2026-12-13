@@ -1,4 +1,4 @@
-import { useMapglPlugin, getMapglPluginId } from '../../../../../plugin-factory/pluginRuntime';
+import { useMapglPlugin } from '../../../../../plugin-factory/pluginRuntime';
 import { css } from '@emotion/css';
 import React, { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from 'react';
 import { type Subscription } from 'rxjs';
@@ -8,6 +8,7 @@ import { Field, FilterInput, useStyles2 } from '@grafana/ui';
 import { getDataSourceSrv as getDataSourceService } from '@grafana/runtime';
 
 import { FolderPickerSelectCompat } from '../../../../../components/Compat/ResourcePickerCompat';
+import { getResourceDisplayName } from '../resource';
 import { MediaType, ResourceFolderName } from '../types';
 import { ResourceCards } from './ResourceCards';
 import { CiscoIcons, DatabaseIcons, NetworkingIcons } from '../../../../../editor/Groups/data/iconOptions';
@@ -20,6 +21,7 @@ export interface ResourceItem {
   value: string; // includes folder
   search: string;
   imgUrl: string;
+  bundled?: boolean;
 }
 
 type FileElement = {
@@ -38,6 +40,7 @@ type GrafanaDatasource = {
 const createPluginIconItems = (folder: string, names: string[], pluginId: string): ResourceItem[] =>
   names.map((name) => ({
     label: name,
+    bundled: true,
     value: `${folder}/${name}`,
     search: name.toLowerCase(),
     imgUrl: `public/plugins/${pluginId}/img/icons/${folder}/${name}.svg`,
@@ -98,16 +101,10 @@ export const FolderPickerTab = (props: Props) => {
   });
 
   const [directoryIndex, setDirectoryIndex] = useState<ResourceItem[]>([]);
-  const [filteredIndex, setFilteredIndex] = useState<ResourceItem[]>([]);
-
-  const onChangeSearch = (query: string) => {
-    const q = query?.trim().toLowerCase();
-    if (q) {
-      setFilteredIndex(directoryIndex.filter((card) => card.search.includes(q)));
-    } else {
-      setFilteredIndex(directoryIndex);
-    }
-  };
+  const filteredIndex = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return query ? directoryIndex.filter((card) => card.search.includes(query)) : directoryIndex;
+  }, [directoryIndex, searchQuery]);
 
   // If mediaType changes, folderOptions changes too — ensure currentFolder still points to a valid option
   useEffect(() => {
@@ -119,7 +116,6 @@ export const FolderPickerTab = (props: Props) => {
     const folder = currentFolder?.value;
     if (!folder) {
       setDirectoryIndex([]);
-      setFilteredIndex([]);
       return undefined;
     }
 
@@ -149,18 +145,17 @@ export const FolderPickerTab = (props: Props) => {
               const cards: ResourceItem[] = [];
               frame.forEach((item) => {
                 if (filter(item)) {
-                  const idx = item.name.lastIndexOf('.');
+                  const label = getResourceDisplayName(item.name);
                   cards.push({
                     value: `${folder}/${item.name}`,
-                    label: item.name,
-                    search: (idx ? item.name.substring(0, idx) : item.name).toLowerCase(),
+                    label,
+                    search: label.toLowerCase(),
                     imgUrl: `${folder}/${item.name}`,
                   });
                 }
               });
 
               setDirectoryIndex(cards);
-              setFilteredIndex(cards);
             },
           });
         });
@@ -174,9 +169,8 @@ export const FolderPickerTab = (props: Props) => {
 
     const cards = getFoldersMap(pluginId)[folder as ResourceFolderName] ?? [];
     setDirectoryIndex(cards);
-    setFilteredIndex(cards);
     return undefined;
-  }, [mediaType, currentFolder, maxFiles]);
+  }, [mediaType, currentFolder, maxFiles, pluginId]);
 
   return (
     <>
@@ -184,11 +178,10 @@ export const FolderPickerTab = (props: Props) => {
         <FolderPickerSelectCompat
           options={folders}
           onChange={(folder) => {
-            // Clear the grid immediately so it stays empty until the new folder's icons load,
-            // rather than showing the previous folder's icons during the request.
-            setDirectoryIndex([]);
-            setFilteredIndex([]);
-            setCurrentFolder(folder);
+            if (folder?.value !== currentFolder?.value) {
+              setDirectoryIndex([]);
+              setCurrentFolder(folder);
+            }
           }}
           value={currentFolder}
           aria-label={t('dimensions.folder-picker-tab.label-folder', 'Folder')}
@@ -199,10 +192,7 @@ export const FolderPickerTab = (props: Props) => {
           value={searchQuery ?? ''}
           placeholder={t('dimensions.folder-picker-tab.placeholder-search', 'Search')}
           escapeRegex={false}
-          onChange={(v) => {
-            onChangeSearch(v);
-            setSearchQuery(v);
-          }}
+          onChange={setSearchQuery}
         />
       </Field>
       {filteredIndex && (

@@ -48,9 +48,10 @@ export type {
 export { CurveEdgeLayer, CurveType } from './GeoJsonEdgesLayer/curve-edge-layer';
 export type { CurveEdgeBinaryData, CurveEdgeLayerData, CurveEdgeSegment } from './GeoJsonEdgesLayer/curve-edge-layer';
 export { EdgesGeojsonLayer } from './GeoJsonEdgesLayer/edges-geojson-layer';
-export { MainLabelTextLayer, PlaceholderTextLayer, NodesGeojsonLayer } from './GeoJsonNodesLayer/nodes-geojson-layer';
+export { MainLabelTextLayer, PlaceholderTextLayer, NodesGeojsonLayer, NodeGeoJsonLayer, PositionIconLayer } from './GeoJsonNodesLayer/nodes-geojson-layer';
 export { getNodeIconAtlasSourceSize, getPackedSvgIcon, svgToDataURL } from './GeoJsonNodesLayer/svgIconAtlas';
 export {
+  createNodeSvgAtlas,
   createUserSvgAtlasPlan,
   getUserSvgVariantKey,
   type UserSvgAtlasDiagnostics,

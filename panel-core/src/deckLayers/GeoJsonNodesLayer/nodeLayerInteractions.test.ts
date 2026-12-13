@@ -3,9 +3,22 @@ import { getNodeLayerVisibility, getNodePointType } from './nodeRenderPlan';
 jest.mock('@deck.gl/layers', () => {
   class MockLayer {
     props: any;
+    state = {};
+
+    getSubLayerProps() {
+      return {};
+    }
+
+    finalizeState() {}
 
     constructor(props: any) {
       this.props = props;
+    }
+  }
+
+  class MockIconLayer extends MockLayer {
+    constructor(...props: any[]) {
+      super(props[0]);
     }
   }
 
@@ -13,7 +26,7 @@ jest.mock('@deck.gl/layers', () => {
     GeoJsonLayer: MockLayer,
     TextLayer: MockLayer,
     PolygonLayer: MockLayer,
-    IconLayer: MockLayer,
+    IconLayer: MockIconLayer,
     PathLayer: MockLayer,
     SolidPolygonLayer: MockLayer,
     _MultiIconLayer: MockLayer,
@@ -166,7 +179,7 @@ describe('node shader and SVG interaction contract', () => {
     expect(icon.updateTriggers.getSize).toEqual(['router-a']);
   });
 
-  it('keeps the fitted user SVG independent from the shader donut record', () => {
+  it('keeps the fitted user SVG independent from the shader donut record', async () => {
     const layer = createLayer();
     const icon = layer.props._subLayerProps['points-icon'];
     const circle = layer.props._subLayerProps['points-circle'];
@@ -174,8 +187,51 @@ describe('node shader and SVG interaction contract', () => {
     const iconValue = layer.props.getIcon(feature);
     expect(iconValue).toBe('svg:router:4:none:base');
     expect(iconValue).not.toContain('#ff0000');
-    expect(layer.props.iconAtlas).toMatch(/^data:image\/svg\+xml/);
-    expect(layer.props.iconMapping[iconValue]).toMatchObject({ width: 30, height: 60, mask: false });
+    const originalDecode = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'decode');
+    const decode = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(HTMLImageElement.prototype, 'decode', { configurable: true, value: decode });
+    try {
+      const subLayer = layer.getSubLayerProps({ id: 'points-icon' });
+      const instance = new icon.type({ iconAtlas: null, iconMapping: {} }, subLayer, { data: [] });
+      expect(instance.props.iconAtlas).toBe(subLayer.iconAtlas);
+      expect(instance.props.iconMapping).toBe(subLayer.iconMapping);
+      expect(instance.props.data).toEqual([]);
+      expect(await subLayer.iconAtlas).toBeInstanceOf(HTMLImageElement);
+      expect((await subLayer.iconMapping)[iconValue]).toMatchObject({ width: 30, height: 60, mask: false });
+      const refreshed = createLayer();
+      refreshed.state = layer.state; // deck.gl transfers state to the next layer with the same id.
+      expect(refreshed.getSubLayerProps({ id: 'points-icon' }).iconAtlas).toBe(subLayer.iconAtlas);
+      expect(decode).toHaveBeenCalledTimes(1);
+
+      const changed = createLayer({
+        svgIconState: {
+          signature: 'test',
+          revision: 4,
+          icons: {
+            router: {
+              svgText: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect /></svg>',
+              svgDataUrl: 'data:image/svg+xml,changed-router',
+              width: 20,
+              height: 10,
+            },
+          },
+        },
+      });
+      changed.state = refreshed.state;
+      const replacement = changed.getSubLayerProps({ id: 'points-icon' });
+      expect(changed.props.getIcon(feature)).toBe(iconValue);
+      expect(replacement.iconAtlas).not.toBe(subLayer.iconAtlas);
+      expect((await replacement.iconMapping)[iconValue]).toMatchObject({ width: 60, height: 30, mask: false });
+      expect(decode).toHaveBeenCalledTimes(2);
+      changed.finalizeState({});
+      expect(changed.state.decodedUserSvgAtlas).toBeUndefined();
+    } finally {
+      if (originalDecode) {
+        Object.defineProperty(HTMLImageElement.prototype, 'decode', originalDecode);
+      } else {
+        Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
+      }
+    }
     expect(circle.getDonutState(feature, { index: 0 })[0]).toBe(0);
   });
 

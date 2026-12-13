@@ -1,4 +1,7 @@
-import { getNodeIconAtlasSourceSize } from './svgIconAtlas';
+import { getNodeIconAtlasSourceSize, getPackedSvgIcon } from './svgIconAtlas';
+import { getMaxNodeIconSizesByVariant } from './nodeGeometry';
+import { toRgbaString } from '../utils/color';
+import { getTintedSvgIcon, resolveSvgTintMode, type SvgIconRecord, type SvgTintMode } from '../utils/svg';
 
 export type UserSvgVariantKeyInput = {
   iconName?: string;
@@ -144,3 +147,116 @@ export const createUserSvgAtlas = (plan: UserSvgAtlasPlan, entries: readonly Use
 
   return { iconAtlas: svgToDataUrl(svg), iconMapping };
 };
+
+const isCanvasTintPending = (
+  svgIcon: SvgIconRecord | undefined,
+  tintColor: string | undefined,
+  resolvedTintMode: SvgTintMode,
+  renderSize: number
+) => {
+  if (resolvedTintMode !== 'canvasTint' || !svgIcon || !tintColor) {
+    return false;
+  }
+
+  return !svgIcon.colorVariants?.[`canvasTint:${tintColor}:${renderSize}`];
+};
+
+export function createNodeSvgAtlas(
+  activePointProperties: any[] | Record<string, any> | undefined,
+  svgIcons: Readonly<Record<string, SvgIconRecord>>,
+  svgIconRevision: number,
+  onSvgIconReady?: () => void
+) {
+  const resolveUserSvgVariant = (properties: any) => {
+    const { group } = properties?.style || {};
+    const iconName = group?.iconName;
+    const svgIcon = iconName && svgIcons[iconName];
+    const requestedTintMode = group?.svgTintMode ?? 'none';
+    const tintMode = resolveSvgTintMode(svgIcon, requestedTintMode);
+    const requestedTintColor = group?.color ? toRgbaString(group.color) : properties?.thrColor;
+    const tintColor = tintMode === 'none' ? undefined : requestedTintColor;
+    const key = svgIcon
+      ? getUserSvgVariantKey({ iconName, tintMode, tintColor, revision: svgIconRevision })
+      : undefined;
+
+    return { key, svgIcon, tintMode, tintColor };
+  };
+
+  const maxIconSizesByVariant = getMaxNodeIconSizesByVariant(activePointProperties, (properties) => {
+    return resolveUserSvgVariant(properties).key;
+  });
+  const userSvgAtlasPlan = createUserSvgAtlasPlan(maxIconSizesByVariant, {
+    revision: svgIconRevision,
+    devicePixelRatio: globalThis.devicePixelRatio ?? 1,
+  });
+  const packedIconSize = userSvgAtlasPlan.sourceTier;
+  const activeProperties = Object.values(activePointProperties ?? {}) as any[];
+  const userSvgAtlasEntries: UserSvgAtlasEntry[] = [];
+  const collectedUserSvgKeys = new Set<string>();
+
+  for (const properties of activeProperties) {
+    const { key, svgIcon, tintMode, tintColor } = resolveUserSvgVariant(properties);
+    if (!key || collectedUserSvgKeys.has(key)) {
+      continue;
+    }
+    collectedUserSvgKeys.add(key);
+
+    const tintedSvgIcon = getTintedSvgIcon(svgIcon, tintColor, {
+      mode: tintMode,
+      onReady: onSvgIconReady,
+      renderSize: tintMode === 'canvasTint' ? packedIconSize : undefined,
+    });
+    const canvasTintPending = isCanvasTintPending(svgIcon, tintColor, tintMode, packedIconSize);
+    const packedSvgIcon =
+      tintMode === 'canvasTint' && !canvasTintPending ? tintedSvgIcon : getPackedSvgIcon(tintedSvgIcon, packedIconSize);
+
+    if (packedSvgIcon?.svgDataUrl && packedSvgIcon.width && packedSvgIcon.height) {
+      userSvgAtlasEntries.push({
+        key,
+        url: packedSvgIcon.svgDataUrl,
+        width: packedSvgIcon.width,
+        height: packedSvgIcon.height,
+      });
+    }
+  }
+  const userSvgAtlas = createUserSvgAtlas(userSvgAtlasPlan, userSvgAtlasEntries);
+
+  return {
+    atlas: userSvgAtlas,
+    getIcon: (feature: { properties: any }) => resolveUserSvgVariant(feature.properties).key ?? BLANK_USER_SVG_ICON,
+  };
+}
+
+export type DecodedUserSvgAtlas = {
+  url: string;
+  mappingKey: string;
+  image: Promise<HTMLImageElement>;
+  mapping: Promise<UserSvgIconMapping | undefined>;
+};
+
+export function createDecodedUserSvgAtlas(
+  atlas: UserSvgAtlas,
+  previous?: DecodedUserSvgAtlas
+): DecodedUserSvgAtlas | undefined {
+  const { iconAtlas: url, iconMapping } = atlas;
+  if (!url) {
+    return undefined;
+  }
+
+  const mappingKey = JSON.stringify(iconMapping);
+  if (previous?.url === url && previous.mappingKey === mappingKey) {
+    return previous;
+  }
+
+  // IconLayer fetches string props. Decode through the browser's image path so
+  // the atlas only needs img-src permission, then publish its matching mapping.
+  const source = new Image();
+  source.src = url;
+  const image = source.decode().then(() => source);
+  return {
+    url,
+    mappingKey,
+    image,
+    mapping: image.then(() => iconMapping, () => undefined),
+  };
+}

@@ -7,10 +7,10 @@ import { Trans } from '@vaduga/mapgl-core/utils/i18n';
 //import { t, Trans } from '@grafana/i18n';
 import { IconButton, LinkButton, Popover, PopoverController, useStyles2, useTheme2 } from '@grafana/ui';
 import { closePopover } from '../../../../ui/utils/closePopover';
-import { SanitizedSVG } from '../../../core/components/SVG/SanitizedSVG';
+import { ResourceIconPreview } from './ResourceIconPreview';
 import { useResourcePickerPopoverControllerCompat } from '../../../../../components/Compat/ResourcePickerCompat';
 
-import { getPublicOrAbsoluteUrl } from '../resource';
+import { getPublicOrAbsoluteUrl, getResourceDisplayName, isBundledIconUrl } from '../resource';
 import { type MediaType, type ResourceFolderName, ResourcePickerSize } from '../types';
 
 import { ResourcePickerPopover } from './ResourcePickerPopover';
@@ -57,13 +57,14 @@ export const ResourcePicker = (props: Props) => {
     sanitizedSrc = getPublicOrAbsoluteUrl(value, pluginId);
   }
 
+  const bundled = isBundledIconUrl(sanitizedSrc ?? '', pluginId);
   const colorStyle = color && {
     fill: theme.visualization.getColorByName(color),
   };
 
   const renderSmallResourcePicker = () => {
     if (value && sanitizedSrc) {
-      return <SanitizedSVG src={sanitizedSrc} className={styles.icon} style={{ ...colorStyle }} />;
+      return <ResourceIconPreview src={sanitizedSrc} bundled={bundled} className={styles.icon} style={{ ...colorStyle }} />;
     } else {
       return (
         <LinkButton variant="primary" fill="text" size="sm">
@@ -77,11 +78,11 @@ export const ResourcePicker = (props: Props) => {
     <div id={id} className={styles.trigger}>
       <div className={styles.triggerMain}>
         {sanitizedSrc ? (
-          <SanitizedSVG src={sanitizedSrc} className={styles.icon} style={{ ...colorStyle }} />
+          <ResourceIconPreview src={sanitizedSrc} bundled={bundled} className={styles.icon} style={{ ...colorStyle }} />
         ) : (
           <div className={styles.iconPlaceholder} />
         )}
-        <span className={styles.triggerText}>{getDisplayName(src, name) ?? placeholder}</span>
+        <span className={styles.triggerText}>{(name && getResourceDisplayName(name)) || placeholder}</span>
       </div>
       <IconButton
         name="times"
@@ -155,17 +156,6 @@ const LazyResourcePickerPopover = ({ isOpen, ...props }: LazyResourcePickerPopov
   return <ResourcePickerPopover {...props} />;
 };
 
-// strip the SVG off icons in the icons folder
-function getDisplayName(src?: string, name?: string): string | undefined {
-  if (src?.startsWith('public/build/img/icons')) {
-    const idx = name?.lastIndexOf('.svg') ?? 0;
-    if (idx > 0) {
-      return name!.substring(0, idx);
-    }
-  }
-  return name;
-}
-
 const getStyles = (theme: GrafanaTheme2) => {
   const iconWidth = theme.spacing(2.25);
   const iconHeight = theme.spacing(1.75);
@@ -224,6 +214,7 @@ const getStyles = (theme: GrafanaTheme2) => {
     icon: css({
       verticalAlign: 'middle',
       display: 'inline-block',
+      objectFit: 'contain',
       fill: 'currentColor',
       width: iconWidth,
       height: iconHeight,

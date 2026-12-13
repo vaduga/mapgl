@@ -5,9 +5,9 @@ import { AutoSizer } from 'react-virtualized-auto-sizer';
 import { areEqual, FixedSizeGrid as Grid } from 'react-window';
 
 import { GrafanaTheme2 } from '@grafana/data';
-import { useStyles2 } from '@grafana/ui';
+import { Tooltip, useStyles2 } from '@grafana/ui';
 import { ResourceItem } from './FolderPickerTab';
-import { SanitizedSVG } from '../../../core/components/SVG/SanitizedSVG';
+import { ResourceIconPreview } from './ResourceIconPreview';
 
 interface CellProps {
   columnIndex: number;
@@ -31,25 +31,22 @@ const MemoizedCell = memo(function Cell(props: CellProps) {
   return (
     <div style={style}>
       {card && (
-        <div
-          key={card.value}
-          className={selected === card.value ? cx(styles.card, styles.selected) : styles.card}
-          onClick={() => onChange(card.value)}
-          onKeyDown={(e: React.KeyboardEvent) => {
-            if (e.key === 'Enter') {
-              onChange(card.value);
-            }
-          }}
-          role="button"
-          tabIndex={0}
-        >
-          {card.imgUrl.endsWith('.svg') ? (
-            <SanitizedSVG src={card.imgUrl} className={styles.img} />
-          ) : (
-            <img src={card.imgUrl} alt="" className={styles.img} />
-          )}
-          <span className={styles.text}>{card.label.slice(0, -4)}</span>
-        </div>
+        <Tooltip content={card.label}>
+          <button
+            type="button"
+            aria-label={card.label}
+            aria-pressed={selected === card.value}
+            className={selected === card.value ? cx(styles.card, styles.selected) : styles.card}
+            onClick={() => onChange(card.value)}
+          >
+            {card.imgUrl.endsWith('.svg') ? (
+              <ResourceIconPreview src={card.imgUrl} bundled={card.bundled} className={styles.img} />
+            ) : (
+              <img src={card.imgUrl} alt="" className={styles.img} />
+            )}
+            <span className={styles.text}>{card.label}</span>
+          </button>
+        </Tooltip>
       )}
     </div>
   );
@@ -74,7 +71,7 @@ export const ResourceCards = (props: CardProps) => {
 
         const cardWidth = 90;
         const cardHeight = 90;
-        const columnCount = Math.floor(width / cardWidth);
+        const columnCount = Math.max(1, Math.floor(width / cardWidth));
         const rowCount = Math.ceil(cards.length / columnCount);
         return (
           <Grid
@@ -98,17 +95,16 @@ export const ResourceCards = (props: CardProps) => {
 const getStyles = (theme: GrafanaTheme2) => ({
   card: css({
     display: 'inline-block',
-    width: '90px',
-    height: '90px',
-    margin: '0.75rem',
-    marginLeft: '15px',
+    width: '100%',
+    height: '100%',
+    boxSizing: 'border-box',
     textAlign: 'center',
     cursor: 'pointer',
     position: 'relative',
     backgroundColor: 'transparent',
     border: '1px solid transparent',
     borderRadius: theme.shape.radius.default,
-    paddingTop: '6px',
+    padding: '6px 3px',
     ':hover': {
       borderColor: theme.colors.action.hover,
       boxShadow: theme.shadows.z2,
@@ -123,7 +119,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
   img: css({
     width: '40px',
     height: '40px',
-    objectFit: 'cover',
+    objectFit: 'contain',
+    display: 'inline-block',
     verticalAlign: 'middle',
     fill: theme.colors.text.primary,
   }),

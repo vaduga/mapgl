@@ -4,10 +4,10 @@ import React, { Dispatch, SetStateAction } from 'react';
 
 import { GrafanaTheme2 } from '@grafana/data';
 import { Field, Input, Label, useStyles2 } from '@grafana/ui';
-import { SanitizedSVG } from '../../../core/components/SVG/SanitizedSVG';
+import { ResourceIconPreview } from './ResourceIconPreview';
 import { t } from '@vaduga/mapgl-core/utils/i18n';
 
-import { getPublicOrAbsoluteUrl } from '../resource';
+import { getPublicOrAbsoluteUrl, getResourceDisplayName, isBundledIconUrl } from '../resource';
 import { MediaType } from '../types';
 
 interface Props {
@@ -23,10 +23,8 @@ export const URLPickerTab = (props: Props) => {
   const { pluginId } = useMapglPlugin();
   const imgSrc = getPublicOrAbsoluteUrl(newValue!, pluginId);
 
-  let shortName = newValue?.substring(newValue.lastIndexOf('/') + 1, newValue.lastIndexOf('.'));
-  if (shortName.length > 20) {
-    shortName = shortName.substring(0, 20) + '...';
-  }
+  const resourcePath = newValue.split(/[?#]/, 1)[0];
+  const name = getResourceDisplayName(resourcePath.split('/').pop() || resourcePath);
 
   return (
     <>
@@ -36,13 +34,15 @@ export const URLPickerTab = (props: Props) => {
       <div className={styles.iconContainer}>
         <Field label={t('dimensions.urlpicker-tab.label-preview', 'Preview')}>
           <div className={styles.iconPreview}>
-            {mediaType === MediaType.Icon && <SanitizedSVG src={imgSrc} className={styles.img} />}
+            {mediaType === MediaType.Icon && newValue && (
+              <ResourceIconPreview src={imgSrc} bundled={isBundledIconUrl(imgSrc, pluginId)} className={styles.img} />
+            )}
             {mediaType === MediaType.Image && newValue && (
               <img src={imgSrc} alt="Preview of the selected URL" className={styles.img} />
             )}
           </div>
         </Field>
-        <Label>{shortName}</Label>
+        <Label>{name}</Label>
       </div>
     </>
   );
@@ -67,6 +67,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
   img: css({
     width: '147px',
     height: '147px',
-    fill: theme.colors.text.primary,
+    objectFit: 'contain',
+    textAlign: 'center',
   }),
 });
