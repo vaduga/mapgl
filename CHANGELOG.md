@@ -3,6 +3,7 @@
 ## 2.13.6
 - fix(Grafana Pages): unlock SVG icons render without a fetch(data:) call prohibited by Pages CSP.
 - fix(ResourcePicker): restore bundled SVG previews, keep custom SVG previews sanitized. Show complete icon names.
+- fix: each row’s path supplies its own middle and endpoint label positions, including when that path spans several hops or namespaces.
 - highlight a namespace via the layer switcher widget.
 
 ## 2.13.5

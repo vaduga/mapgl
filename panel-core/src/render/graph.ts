@@ -30,7 +30,7 @@ import { EdgesGeojsonLayer, getSharedLayoutCurveSegments } from '../deckLayers/G
 import {
   createRouteLabelDataByGraph,
   getRouteLabelCandidates,
-  getRouteLabelSpotWeight,
+  getRouteLabelSpotFeature,
   type RouteLabelCandidate,
   type LabelBox,
 } from '../deckLayers/GeoJsonEdgesLayer/route-labels';
@@ -455,7 +455,7 @@ function preparePrimaryGeometryData(
             srcGraphId,
             eligible: effective.edge(c.feature),
             transformSpot: (spot: [number, number]) => {
-              return positionState?.routeLabel(spot, c.feature) ?? spot;
+              return positionState?.routeLabel(spot, getRouteLabelSpotFeature(spot) ?? c.feature) ?? spot;
             },
           }))
         );

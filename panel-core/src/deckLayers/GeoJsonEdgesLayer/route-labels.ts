@@ -19,8 +19,10 @@ export type RouteLabel = {
 // Weathermap style: what each end sends, near that end, and the edge text in the middle.
 // Sizes are layout units: labels scale with the graph (text-layer sizeUnits 'common').
 type Spot = [number, number];
-const spotWeights = new WeakMap<Spot, number>();
-export const getRouteLabelSpotWeight = (spot: Spot): number => spotWeights.get(spot) ?? 0.5;
+type LabelFragment = { feature: DeckLine; start: number; length: number };
+const spotAnchors = new WeakMap<Spot, { feature: DeckLine; weight: number }>();
+export const getRouteLabelSpotWeight = (spot: Spot): number => spotAnchors.get(spot)?.weight ?? 0.5;
+export const getRouteLabelSpotFeature = (spot: Spot): DeckLine | undefined => spotAnchors.get(spot)?.feature;
 const END_GAP = 6; // between a line's end and its label
 const LABEL_GAP = 6; // between labels on one line
 const LABEL_PADDING = 4; // text-layer background padding, both sides
@@ -117,19 +119,16 @@ export function getRouteLabelCandidates(segments: CurveEdgeBinaryData<DeckLine>)
     return value;
   };
   const hasText = (text: unknown) => typeof text === 'string' && Boolean(text.trim());
-  const groups = new Map<unknown, number[]>();
+  const groups = new Map<number, number[]>();
   segments.features.forEach((feature, index) => {
-    const properties = feature?.properties as Record<string, unknown> | undefined;
-    if (properties?.labelGroup === undefined) return;
-    const indexes = groups.get(properties.labelGroup) ?? [];
+    const group = feature?.labelGroup;
+    if (!group) return;
+    const indexes = groups.get(group.unitRef) ?? [];
     indexes.push(index);
-    groups.set(properties.labelGroup, indexes);
+    groups.set(group.unitRef, indexes);
   });
   for (const indexes of groups.values()) {
-    indexes.sort((a, b) =>
-      Number((segments.features[a].properties as any).labelGroupOrder) -
-      Number((segments.features[b].properties as any).labelGroupOrder)
-    );
+    indexes.sort((a, b) => segments.features[a].labelGroup!.ordinal - segments.features[b].labelGroup!.ordinal);
   }
   for (let featureIndex = 0; featureIndex < segments.features.length; featureIndex++) {
     const feature = segments.features[featureIndex];
@@ -141,25 +140,26 @@ export function getRouteLabelCandidates(segments: CurveEdgeBinaryData<DeckLine>)
     ) {
       continue;
     }
-    const group = groups.get((feature.properties as any)?.labelGroup);
+    const group = feature.labelGroup && groups.get(feature.labelGroup.unitRef);
     if (group && group[0] !== featureIndex) continue;
-    const metric = group ? {
-      length: 0,
-      intervals: [] as CurveMetric['intervals'],
-      ranges: new Map<number, [number, number]>(),
-    } : getCurveMetrics(segments, featureIndex);
+    const metric: CurveMetric = group
+      ? { length: 0, intervals: [], ranges: new Map() }
+      : getCurveMetrics(segments, featureIndex);
+    const fragments: LabelFragment[] = [];
     if (group) {
       for (const index of group) {
         const part = getCurveMetrics(segments, index);
-        const offset = metric.length;
-        metric.intervals.push(...part.intervals.map((interval) => ({
-          ...interval, start: interval.start + offset, end: interval.end + offset,
-        })));
+        const start = metric.length;
+        const fragment = { feature: segments.features[index], start, length: part.length };
+        for (const interval of part.intervals) {
+          metric.intervals.push({ ...interval, start: interval.start + start, end: interval.end + start });
+          fragments.push(fragment);
+        }
         metric.length += part.length;
       }
     }
     if (metric.intervals.length) {
-      labels.push(...placeLabels(feature, metric, featureIndex, width));
+      labels.push(...placeLabels(feature, metric, featureIndex, width, fragments));
     }
   }
   return labels;
@@ -171,7 +171,8 @@ function placeLabels(
   feature: DeckLine,
   metric: CurveMetric,
   featureIndex: number,
-  width: (text: string) => number
+  width: (text: string) => number,
+  fragments: readonly LabelFragment[]
 ): RouteLabelCandidate[] {
   const { edgeStyle, arcStyle } = (feature.properties ?? {}) as any;
   const fontSize = edgeStyle?.textConfig?.fontSize ?? DEFAULT_FONT_SIZE;
@@ -216,9 +217,13 @@ function placeLabels(
       .map((d) => spotAt(d));
 
   const spotAt = (d: number, dy = 0): Spot => {
-    const { point } = curveAnchorAt(metric, d);
+    const { point, intervalIndex } = curveAnchorAt(metric, d);
+    const fragment = fragments[intervalIndex];
+    const start = fragment?.start ?? 0;
+    const length = fragment?.length ?? metric.length;
     const spot: Spot = [point[0], point[1] + dy];
-    spotWeights.set(spot, metric.length ? Math.max(0, Math.min(1, d / metric.length)) : 0);
+    const weight = length ? Math.max(0, Math.min(1, (d - start) / length)) : 0;
+    spotAnchors.set(spot, { feature: fragment?.feature ?? feature, weight });
     return spot;
   };
   const length = metric.length;

@@ -68,6 +68,7 @@ Trace and service-dependency data can describe one route across multiple rows:
 - Rows sharing that identity must be adjacent in the dataframe and remain in data source order.
 - The start of each later row must match the final node reached by the preceding row.
 - Styling, metrics, and tooltip fields from each row remain associated with the corresponding displayed route portion.
+- In the routed node graph, each row’s path supplies its own middle and endpoint label positions, including when that path spans several hops or namespaces.
 - Parallel links that must remain separate use different **Edge ID** values.
 
 Example:

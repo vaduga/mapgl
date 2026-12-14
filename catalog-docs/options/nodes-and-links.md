@@ -94,6 +94,8 @@ In the open source panel, parallel edge offset rendering is available in **abstr
 
 For service dependency graphs and trace-like data, use **Vertex B** as the service path and **Edge ID** as the trace or branch key. Rows that share an **Edge ID** must be consecutive, remain in data source order, and connect end-to-start. Mapgl displays them as one routed link, while styling and tooltip fields from each row remain associated with the corresponding route portion.
 
+In the routed node graph, Mapgl places each row’s middle and endpoint labels across the full path supplied by that row, including any intermediate services and cross-namespace fragments.
+
 For example, a trace layer can use:
 
 - **Vertex A**: source service

@@ -852,6 +852,24 @@ it.each([10, 300])('assembles a constant number of shared families for %i namesp
   controller.dispose();
 });
 
+it('groups routed fragments by source row within a shared Edge ID', async () => {
+  const source = {
+    ...metricGraphSource('trace-rows', [1, 2, 3, 4]),
+    nodeId: arrayColumn('id', ['A', 'C', 'B', 'D']),
+    target: arrayColumn('target', ['["A","B","C"]', 'D', null, null]),
+    edgeId: arrayColumn('edge', ['trace', 'trace', null, null]),
+  };
+  const controller = await fixture(metricGraphInput(source));
+  const input = captureRenderInput(controller, presentation);
+  const fragments = prepareGraphRender(input).geometry.routed.external;
+  expect(fragments.map(({ rowIndex, labelGroup }) => [rowIndex, labelGroup])).toEqual([
+    [0, { unitRef: 0, ordinal: 0 }],
+    [0, { unitRef: 0, ordinal: 1 }],
+    [1, undefined],
+  ]);
+  controller.dispose();
+});
+
 it('retains both namespace identities at every hop of a path with repeated local names', async () => {
   const source = {
     ...metricGraphSource('route-namespaces', [1, 2, 3, 4]),

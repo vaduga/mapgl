@@ -112,5 +112,5 @@ export function curveAnchorAt(metric: CurveMetric, distance: number) {
   const point = pointOnCurve(part.type, part.cp, t) as [number, number];
   const a = pointOnCurve(part.type, part.cp, part.t0);
   const b = pointOnCurve(part.type, part.cp, part.t1);
-  return { point, direction: [b[0] - a[0], b[1] - a[1]] };
+  return { point, intervalIndex: lo, direction: [b[0] - a[0], b[1] - a[1]] };
 }

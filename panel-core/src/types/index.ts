@@ -127,6 +127,7 @@ export interface DeckLine<G extends Geometry | null = Geometry, P = BiColProps> 
   namespaceTarget?: string;
   lineId?: number;
   edgeId: string;
+  labelGroup?: { unitRef: number; ordinal: number };
   skip?: boolean;
   hideArrowheads?: boolean;
   type: 'Feature';

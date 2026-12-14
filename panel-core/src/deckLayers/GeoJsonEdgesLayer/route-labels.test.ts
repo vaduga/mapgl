@@ -3,6 +3,8 @@ import {
   declutterRouteLabels,
   getRouteLabelCandidates,
   getRouteLabels,
+  getRouteLabelSpotFeature,
+  getRouteLabelSpotWeight,
   pointAlong,
 } from './route-labels';
 
@@ -62,6 +64,35 @@ describe('route labels', () => {
     expect(b).toBeCloseTo(400 - 6 - 22);
     expect(m - 28 > a + 25 && m + 28 < b - 22).toBe(true);
     expect(labels[2].color).toEqual([255, 0, 0, 255]); // no side colour: the line's
+  });
+
+  it('places one set of labels across all fragments of a row in path order', () => {
+    const first = { ...feature, labelGroup: { unitRef: 0, ordinal: 0 } };
+    const last = { ...feature, labelGroup: { unitRef: 0, ordinal: 1 } };
+    const nextRow = { properties: { edgeStyle: { text: 'next row' } } };
+    const segments = {
+      length: 3,
+      features: [last, nextRow, first],
+      segmentFeatureIndexes: Int32Array.from([2, 0, 1]),
+      attributes: {
+        getControlPoints: {
+          value: Float32Array.from([0, 0, 100, 0, 0, 0, 0, 0, 100, 0, 400, 0, 0, 0, 0, 0, 400, 0, 600, 0, 0, 0, 0, 0]),
+          size: 8,
+        },
+        getSegment: { value: Float32Array.from([0, 1, 0, 1, 0, 1]), size: 2 },
+        getCurveType: { value: new Uint8Array(3), size: 1 },
+      },
+    } as ReturnType<typeof line>;
+    const candidates = getRouteLabelCandidates(segments);
+    expect(candidates.map(({ text, spots }) => [text, spots[0][0]])).toEqual([
+      ['next row', 500],
+      ['10 Mb/s', 31],
+      ['1 Mb/s', 372],
+      ['3 denied', 203],
+    ]);
+    const spot = candidates[3].spots[0];
+    expect(getRouteLabelSpotFeature(spot)).toBe(last);
+    expect(getRouteLabelSpotWeight(spot)).toBeCloseTo((203 - 100) / 300);
   });
 
   it('does not invent side labels when the middle style is copied by a consumer', () => {

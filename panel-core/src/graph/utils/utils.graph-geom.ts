@@ -163,7 +163,9 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       const edge = graphEdgeIndex.getEdge(edgeRef);
       const edgeData = edge.data;
       const dataRecord = edgeData?.dataRecord as BiColProps;
-      const segmentOrdinal = graphEdgeIndex.getEdgeSegmentOrdinal(edgeRef);
+      const unitRef = graphEdgeIndex.getEdgeUnitRef(edgeRef);
+      const [unitStart, unitEnd] = graphEdgeIndex.getUnitRange(unitRef);
+      const segmentOrdinal = edgeRef - unitStart;
       const isFirst = edgeRef === edgeStart;
       const isLast = edgeRef === edgeEnd - 1;
       const indexedRoute = getIndexedRoute(input, edge);
@@ -178,13 +180,12 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
         }
         // Edited/private routes retain their unit's actual hop identities even
         // when a snapshot no longer has the route's vertex reference.
-        const [start, end] = graphEdgeIndex.getUnitRange(graphEdgeIndex.getEdgeUnitRef(edgeRef));
         const ordinal = parPath.slice(0, index + 1).filter((item) => typeof item === 'string').length - 1;
         const node =
           ordinal === 0
-            ? graphEdgeIndex.getEdge(start).source
-            : start + ordinal - 1 < end
-              ? graphEdgeIndex.getEdge(start + ordinal - 1).target
+            ? graphEdgeIndex.getEdge(unitStart).source
+            : unitStart + ordinal - 1 < unitEnd
+              ? graphEdgeIndex.getEdge(unitStart + ordinal - 1).target
               : undefined;
         return node?.id === id ? node : undefined;
       };
@@ -311,10 +312,6 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
       }
       const properties = {
         ...(dataRecord ?? {}),
-        ...(edgeData?.labelGroup !== undefined && {
-          labelGroup: edgeData.labelGroup,
-          labelGroupOrder: edgeData.labelGroupOrder,
-        }),
         locName,
         segrPath,
         ...(arrowAngles ? { arrowAngles } : {}),
@@ -333,6 +330,8 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
           coordinates,
         },
         rowIndex: dataRecord?.rowIndex,
+        // A unit is the route supplied by one data source row.
+        ...(unitEnd - unitStart > 1 && { labelGroup: { unitRef, ordinal: segmentOrdinal } }),
         properties: renderDecision?.lineProperties ? { ...properties, ...renderDecision.lineProperties } : properties,
       };
 
