@@ -49,7 +49,10 @@ export const iconAtlas = svgToDataURL(svgAtlas);
 
 let iconAtlasImage: Promise<HTMLCanvasElement> | undefined;
 
-export function getIconAtlasImage(): Promise<HTMLCanvasElement> {
+export function getIconAtlasImage(): string | Promise<HTMLCanvasElement> {
+  if (typeof Image === 'undefined') {
+    return iconAtlas;
+  }
   return (iconAtlasImage ??= renderSvgAtlasImage(iconAtlas));
 }
 

@@ -1,5 +1,19 @@
 import { getIconAtlasImage } from './arrow-atlas';
 
+it('keeps the SVG source available when browser image APIs are unavailable', () => {
+  const image = Object.getOwnPropertyDescriptor(globalThis, 'Image');
+  Object.defineProperty(globalThis, 'Image', { configurable: true, value: undefined });
+  try {
+    expect(getIconAtlasImage()).toMatch(/^data:image\/svg\+xml/);
+  } finally {
+    if (image) {
+      Object.defineProperty(globalThis, 'Image', image);
+    } else {
+      Reflect.deleteProperty(globalThis, 'Image');
+    }
+  }
+});
+
 it('shares the arrow atlas and exposes pixels only after decoding', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'decode');
   let finishDecode!: () => void;
@@ -9,6 +23,9 @@ it('shares the arrow atlas and exposes pixels only after decoding', async () => 
   const height = jest.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(256);
   try {
     const atlas = getIconAtlasImage();
+    if (typeof atlas === 'string') {
+      throw new Error('Expected an image atlas in a browser environment');
+    }
     const ready = jest.fn();
     void atlas.then(ready);
     expect(getIconAtlasImage()).toBe(atlas);
