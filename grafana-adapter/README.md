@@ -2,20 +2,28 @@
 
 Public Grafana integration for `@vaduga/mapgl-core`, shared by OSS and extended plugin shells. This package depends on core; core never imports the adapter. Extension code is supplied through feature registration and host service closures.
 
-Ownership includes DataFrame capture and binding, native matchers and location discovery, field configuration and display processors, mappings/thresholds/themes, gauge formatting, plugin factory, native editors, tooltip/data-link/legend UI, options/events, annotations/time, native providers, and Grafana-served resources.
+## Data binding and graph updates
 
-`GrafanaGraphPipeline` captures datasource values under a revision, binds neutral topology sources, compiles source-scoped visual channels, and updates its neutral `controller`. Its accepted `sourceResolver` resolves native primary/contributing rows only for the exact committed revision. Core receives indexed source views and compiled channels, never native fields or DataFrames. Display processing does not modify host source fields.
+`GrafanaGraphPipeline` captures datasource values under a revision and processes **Markers and links** layers in panel order. It binds neutral topology sources, compiles each layer’s visual channels once, and updates its core controller. Its accepted `sourceResolver` resolves primary and contributing rows only for the committed revision.
 
-`MapPanelRuntime` composes that pipeline with Grafana integration. Source work starts before viewport attachment. Subscriptions and store connections run after React commit, reconnect explicitly, and dispose with their generation. Worker and icon resources belong to the panel instance. Each plugin shell retains its native saved-panel settings.
+The adapter owns frame matching, location discovery, field configuration, display processors, mappings, thresholds, theme colors, and gauge formatting. Display processing leaves source fields unchanged. Core receives indexed sources and compiled channels.
 
-Grafana annotation/time behavior remains optional and platform-specific. It produces `overlayColor` plus opaque `metadata.grafanaAnnotations`; shared render primitives consume only prepared colors. No Perses annotation substitute is required or implemented.
+## Panel lifetime
 
-OSS plugin builds directly from both workspace packages. `npm run core:pack` creates content-hashed archives for both packages;
+`MapPanelRuntime` starts source work before viewport attachment. It supplies visibility and a synchronous graph commit hook to the controller. The runtime owns panel resources, including workers and icons. The controller publishes the accepted scene and status.
 
-`GrafanaGraphPipeline` accepts one ordered layer array and compiles each layer once. `MapPanelRuntime` supplies visibility and the synchronous graph commit hook to the controller; it owns host resources, while the controller publishes the accepted scene and status. Fullscreen portal relocation is Grafana DOM behavior and lives here.
+Subscriptions and store connections start after React commit. `GrafanaRuntimeSubscriptions.stopGraphSubscriptions()` cancels graph-bound providers while retaining selection bindings and panel transports. Full disposal releases all three. Setup after disposal recreates panel features and resources.
 
-`GrafanaRuntimeSubscriptions` uses the core lifecycle controller with the native context type directly. Graph subscriptions remain revision-scoped; panel bindings and enabled transports retain their independent lifetimes. No graph-keyed native-context registry is needed.
+## Grafana presentation
 
-Render orchestration belongs to core. The Grafana adapter translates native layers into neutral secondary descriptors, translates legend actions into scene commands, and resolves tooltip/source rows through native provenance. Both Grafana shells use `PanelRenderSession` and `render/react` directly; neutral render utilities are no longer forwarded through this adapter. Native annotations publish copied effective buffers under their captured scene generation.
+The adapter provides the plugin factory, editors, tooltip and data-link UI, legends, native events, Grafana-served resources, and fullscreen portal relocation. Each plugin shell owns its saved-panel settings.
 
-`GrafanaRuntimeSubscriptions.stopGraphSubscriptions()` cancels graph-bound providers while retaining selection bindings and panel transports. Full disposal releases all three lifetimes. Setup after disposal recreates panel features and resources for the new lifetime.
+Grafana annotation/time behavior remains optional and platform-specific. It produces `overlayColor` plus opaque `metadata.grafanaAnnotations`; shared render primitives consume only prepared colors. The adapter publishes copied annotation buffers for the captured scene generation.
+
+Render orchestration belongs to core. The Grafana adapter translates native layers into neutral secondary descriptors, translates legend actions into scene commands, and resolves tooltip/source rows through native provenance. Both Grafana shells use `PanelRenderSession` and `render/react` directly.
+
+## Development and packaging
+
+Run `npm run build` from the OSS repository root to build the plugin directly from both workspace packages. See the [core integration guide](../panel-core/docs/core-integration.md) for the shared runtime and rendering contracts.
+
+Use `npm run core:pack` only when preparing versioned archives. It builds core first, then the adapter, and produces a content-hashed archive for each package.

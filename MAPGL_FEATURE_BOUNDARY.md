@@ -1,6 +1,6 @@
 # Mapgl Public Feature Boundary
 
-Last reviewed: 2026-07-05
+Last reviewed: 2026-12-15
 
 This file describes the public feature boundary of the Mapgl Grafana panel, `vaduga-mapgl-panel`. It is meant for duplicate-feature review discussions and for setting expectations about what the Mapgl maintainer considers a copy of the plugin's public functionality.
 
@@ -27,7 +27,7 @@ The distinctive observable behavior is the combination of:
 - row-aware styling and interaction along a displayed route
 - the same topology model in abstract graph and geographic modes
 
-Exact supported input shapes, ordering requirements, and examples belong in the [behavior reference](docs/reference.md). This boundary document states the public capability; it does not describe the internal relation model used to implement it.
+See [Data formats](catalog-docs/data-formats/index.md) for field mappings and [Links and routes](catalog-docs/data-formats/links-and-routes.md) for path formats and ordering rules.
 
 ## Why It Matters
 
@@ -44,7 +44,7 @@ The Mapgl maintainer considers another Grafana panel to be functionally copying 
 
 - A source field, target/path field, and edge-key field equivalent to Mapgl's **Vertex A**, **Vertex B**, and **Edge ID** semantics.
 - A node graph where `target` may be a path through intermediate graph nodes, not just a direct endpoint.
-- Treating ordered rows with the same edge key as successive portions of one logical route or trace branch.
+- Joining consecutive rows with the same explicit edge key into one route or trace branch when each row starts where the previous row ended.
 - Preserving per-row or per-span properties on the corresponding displayed route portions.
 - Showing those route portions with their own styling, metrics, labels, tooltip values, highlighting, or adjacent-edge relations.
 - Rendering these paths in an automatically laid out abstract node graph, not only as static map polylines.
@@ -58,43 +58,31 @@ A generic graph panel with direct node-to-node links is not the same feature. A 
 
 The multi-hop edge primitive is surrounded by several public behaviors that are also part of Mapgl's distinctive feature set.
 
-### Unified Node and Link Dataframe
+### Nodes and Links Across Layers
 
-Mapgl builds nodes and links from the same Grafana dataframe records.
+A single Grafana dataframe row can identify a node with **Vertex A** and supply a link or path with **Vertex B**. The first row introducing a node supplies its properties. Later rows can add links from that node.
 
-- **Vertex A** creates or selects the source node.
-- **Vertex B** creates a link when present.
-- A single row can define a node and a link from that node.
-- Separate node and edge tables are not required.
-- Duplicate node IDs do not create duplicate nodes.
-- Duplicate node rows may still contribute link data.
+Mapgl combines **Markers and links** layers in panel order. Each layer retains its own query filter, field mappings, styles, and visibility control. Mapgl resolves targets after all layers have supplied their nodes, so a link in one layer can reach a node defined in a later layer.
 
-This contract lets users prepare topology from any Grafana datasource using normal Grafana transformations.
+### Namespaces and Cross-Namespace Routes
+
+In graph mode, Mapgl resolves node IDs within namespaces. **Vertex A namespace** and **Vertex B namespace** can place the endpoints in different namespaces. A delimiter such as `.` lets users group nodes into nested namespaces such as `site.core`.
+
+For a route through several namespaces, **Vertex A namespace** can supply an array with one entry per node ID, including both endpoints. This array takes precedence over **Vertex B namespace**. Coordinate waypoints consume no entries. Geo mode uses one shared namespace, `external`.
 
 ### Edge Identity and Deduplication
 
-Mapgl's edge identity model is part of the public behavior:
+- With a missing or empty **Edge ID**, Mapgl derives the key from **Vertex A** and the final target. The first row for that key supplies the route and link properties. Later rows with the same inferred key leave both unchanged.
+- Distinct **Edge ID** values identify parallel links between the same endpoints. In graph mode, automatic layout can draw them as separate paths.
+- To extend a route across rows, repeat an explicit **Edge ID** on consecutive rows in data source order. Each row must start at the previous row’s final node. Each portion retains its own styling, metrics, labels, and tooltip fields.
 
-- Without **Edge ID**, repeated `Vertex A -> final target` rows become one logical link.
-- With unique **Edge ID** values, repeated source-target pairs can render as separate parallel links.
-- With the same **Edge ID**, rows are treated as one logical edge.
-- For trace-like data, ordered and continuous rows with the same **Edge ID** can describe successive portions of one route while preserving per-row fields.
-
-This is more specific than simply drawing multiple lines between nodes.
+For example, consecutive rows `A → B` and `B → C` with **Edge ID** `trace-1` describe one route. Hovering over the second portion can show the duration of `B → C` independently of the duration of `A → B`.
 
 ### Path-Aware Vertex B
 
-`Vertex B` is not only a target field. It can be a path definition.
+**Vertex B** accepts a direct target ID, a path array, or a JSON string containing a path array. Mapgl prepends **Vertex A** if the array starts elsewhere. Intermediate node IDs act as graph waypoints, and geographic routes can include coordinate waypoints.
 
-Public path behavior includes:
-
-- direct target node ID
-- path arrays
-- JSON strings containing path arrays
-- automatic prepending of `Vertex A` when a path does not begin with the current source
-- intermediate node IDs for graph-mode waypoints
-- coordinate waypoints for routed Geo paths
-- skipping invalid paths whose endpoints cannot be resolved
+Mapgl skips unresolved intermediate node IDs and retains the remaining valid route. It drops malformed paths and paths whose source or final target cannot be resolved.
 
 ### Dual-Mode Topology Panel
 
@@ -142,12 +130,6 @@ The distinctive feature is the combination: Grafana thresholds remain the severi
 
 A plugin is inside this supporting copy boundary if it recreates a substantially similar threshold-aware node-group resolver for a Grafana topology panel, especially when it combines `thrColor`-style matching, internal threshold fallback groups, multi-source visual property resolution, explicit group color override precedence, icon tint inheritance, and group legend/filter integration.
 
-## User Contract Reference
-
-Copyable dataframe examples for direct links, routed paths, ordered trace rows, parallel links, and geographic waypoints are maintained in the [panel configuration guide](docs/documentation.md) and [behavior reference](docs/reference.md). Keeping configuration details there gives users one normative contract while this document remains focused on the observable product boundary.
-
-A plugin that implements a substantially similar source/route/identity contract, intermediate-node graph routing, and row-aware styling or interaction is inside the Mapgl copy boundary.
-
 ## Outside This Boundary
 
 The maintainer does not consider these ideas alone to copy Mapgl's feature boundary:
@@ -164,7 +146,11 @@ The boundary is the public Mapgl behavior as a coherent topology model, with rou
 
 ## Public References
 
-- User guide: `./docs/documentation.md`
-- Behavior reference: `./docs/reference.md`
+- [Panel configuration](catalog-docs/options/index.md)
+- [Dataframe contract](catalog-docs/data-formats/index.md)
+- [Identity and namespaces](catalog-docs/data-formats/identity.md)
+- [Links and routes](catalog-docs/data-formats/links-and-routes.md)
+- [Node styling rules](catalog-docs/options/node-styling-rules.md)
+- [Dataframe examples](catalog-docs/examples/index.md)
 - Grafana publish docs: <https://grafana.com/developers/plugin-tools/publish-a-plugin/publish-a-plugin.md>
 - Grafana plugin criteria: <https://grafana.com/legal/plugins/#plugin-publishing-and-signing-criteria>
