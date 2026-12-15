@@ -74,7 +74,7 @@ export const getStyles = () => ({
       paddingLeft: 0,
     },
     '& ul ul': {
-      paddingLeft: controlSize,
+      paddingLeft: `calc(${controlSize} / 2)`,
       margin: spacing.micro + ' 0 0',
     },
     '& li': {
@@ -95,18 +95,12 @@ export const getStyles = () => ({
       fontSize: controlSize,
       accentColor: colors.accent,
     },
-    '& .group.layer-switcher-fold > input': {
-      left: `calc(${checkboxOffset} + ${controlSize})`,
-    },
     '& li label, & .layer-switcher-namespace-label': {
       paddingLeft: `calc(${checkboxOffset} + ${controlSize} + ${spacing.half})`,
       paddingRight: spacing.nested,
       display: 'inline-block',
       marginTop: spacing.micro,
       verticalAlign: spacing.quarter,
-    },
-    '& .group.layer-switcher-fold > label, & .group.layer-switcher-fold > .layer-switcher-namespace-label': {
-      paddingLeft: `calc(${checkboxOffset} + ${controlSize} + ${controlSize} + ${spacing.half})`,
     },
     '& .layer-switcher-namespace-label > button': {
       font: 'inherit',
@@ -125,7 +119,7 @@ export const getStyles = () => ({
       verticalAlign: 'bottom',
     },
     '& .layer-switcher-inline-select': {
-      transform: 'translate(' + spacing.fiveEighths + ', -' + spacing.threeEighths + ')',
+      transform: `translate(${spacing.fiveEighths}, calc(0px - ${spacing.threeEighths}))`,
       width: 'fit-content',
       maxWidth: spacing.five,
       outline: 'none',
@@ -179,7 +173,7 @@ export const getStyles = () => ({
       lineHeight: 1,
     },
     '& .group.layer-switcher-fold > button': {
-      left: checkboxOffset,
+      left: spacing.half,
     },
     '& .group > button:hover, & .group > button:focus': {
       background: colors.backgroundPrimary,
