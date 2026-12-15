@@ -1,9 +1,10 @@
-import React, { useLayoutEffect, useMemo, useState } from 'react';
-import { FullscreenWidget, CompassWidget, LoadingWidget } from '@deck.gl/widgets';
+import React, { useLayoutEffect, useMemo } from 'react';
+import { LoadingWidget } from '@deck.gl/widgets';
 import { MapView, OrbitView, type Layer, type Widget } from '@deck.gl/core';
 import DeckGL, { type DeckGLRef } from '@deck.gl/react';
 import type { ViewState } from '../types';
 import type { GraphScene } from '../runtime/GraphScene';
+import { GeoFullscreenWidget } from './Widgets/ViewFullscreenWidget';
 import { GraphFitWidget } from './Widgets/GraphFitWidget';
 import { GraphOrbitController, GRAPH_MAX_TILT, GRAPH_TOP_DOWN_ROTATION } from './Widgets/GraphOrbitController';
 import GeoBasemap, { type GeoBasemapProps } from './GeoBasemap';
@@ -64,21 +65,19 @@ export function MapglViewport({
     [isLogic, viewId, localViewState]
   );
 
-  const [graphFit] = useState(() => new GraphFitWidget({ viewId: '3d-scene', scene, _container: 'root' }));
+  const widget = useMemo(() => {
+    const props = { viewId, placement: 'top-right', _container: 'root' } as const;
+    return isLogic ? new GraphFitWidget(props) : new GeoFullscreenWidget({ ...props, id: 'geo-fullscreen' });
+  }, [isLogic, viewId]);
   useLayoutEffect(() => {
-    graphFit.setProps({ scene, container: fullscreenContainer ?? undefined, className: s.fullscreen });
-  }, [graphFit, scene, fullscreenContainer, s.fullscreen]);
-  const widgets: Widget[] = isLogic
-    ? [graphFit]
-    : [
-        new FullscreenWidget({
-          id: 'myfull',
-          container: fullscreenContainer ?? undefined,
-          placement: 'top-right',
-          className: s.fullscreen,
-        }),
-        new CompassWidget({ id: 'compass', placement: 'top-right', className: s.compass }),
-      ];
+    const props = { container: fullscreenContainer ?? undefined, className: s.fullscreen };
+    if (widget instanceof GraphFitWidget) {
+      widget.setProps({ ...props, scene });
+    } else {
+      widget.setProps(props);
+    }
+  }, [widget, scene, fullscreenContainer, s.fullscreen]);
+  const widgets: Widget[] = [widget];
   if (layoutInProgress) {
     widgets.push(
       new AutolayoutLoadingWidget({
@@ -100,8 +99,8 @@ export function MapglViewport({
       initialViewState={host?.controlled ? null : deckViewState}
       viewState={host?.controlled ? deckViewState : null}
       onViewStateChange={(change) => {
-        if (isLogic) {
-          graphFit.onViewStateChange(change);
+        if (widget instanceof GraphFitWidget) {
+          widget.onViewStateChange(change);
         }
         return host?.onViewStateChange?.(change);
       }}

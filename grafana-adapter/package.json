@@ -1,5 +1,5 @@
 {
-  "version": "2.13.4",
+  "version": "2.13.7",
   "type": "module",
   "license": "GPL-3.0",
   "files": [
@@ -102,7 +102,7 @@
   },
   "devDependencies": {
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/lodash": "^4.17.28",
     "@types/geojson": "7946.0.16"

@@ -90,19 +90,16 @@ const ReactSelectSearch: FC<MapRefProps> = ({
     }
   }
 
-  const filteredOptions = selectOptions;
-
-  const total2 = filteredOptions?.length;
-  const placeholderText = `Search: ${total2}`;
-  const locName = isMainLocSearch ? getSelectedNode?.id : undefined;
-  const selectedOption = filteredOptions.find((option) => option.nodeId === locName);
-  const optionsKey = filteredOptions.map((option) => `${option.graphId}:${option.nodeId}`).join('|');
+  const placeholderText = `Search: ${selectOptions.length}`;
+  const selectedId = isMainLocSearch ? getSelectedNode?.id : undefined;
+  const selectedOption = selectedId
+    ? { value: selectOptions.find((option) => option.nodeId === selectedId)?.value ?? selectedId, label: selectedId }
+    : undefined;
 
   return (
     <div className={s.select}>
       <Combobox
-        // key={optionsKey}
-        options={filteredOptions}
+        options={selectOptions}
         value={selectedOption}
         width="auto"
         minWidth={10}

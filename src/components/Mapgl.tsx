@@ -1,5 +1,5 @@
 import { ALERTING_STATES, ANNOTS_LABEL, type ViewState, colTypes } from '@vaduga/mapgl-grafana-adapter/types';
-import { LayerSwitcher, MapglViewport, Legend } from '@vaduga/mapgl-core/components';
+import { type LayerSwitcherProps, MapglViewport, Legend } from '@vaduga/mapgl-core/components';
 import { getStyles, buildSecondaryLayers, useDelayedHover, useSvgIconRefresh } from '@vaduga/mapgl-core/render';
 import { usePanelRenderSession } from '@vaduga/mapgl-core/render/react';
 import type { DisplayedRenderFrame, PanelRenderOptions, PanelRenderSession } from '@vaduga/mapgl-core/render/session';
@@ -40,7 +40,7 @@ const Mapgl = ({
   const rootStore = useRootStore();
   const { pointStore, viewStore } = rootStore;
 
-  const { hideDiagnostics, isShowEdgeLegend, isShowLegend, isShowSwitcher } = options.common || {};
+  const { hideDiagnostics, isShowEdgeLegend, isShowLegend, isShowSwitcher = true } = options.common || {};
   const s = useStyles2(getStyles);
   const theme2 = useTheme2();
   const themeVars = useMemo(() => getThemeVariables(theme2), [theme2]);
@@ -193,40 +193,36 @@ const Mapgl = ({
     setSelCoord({ type: 'Point', coordinates: [longitude, latitude] });
   }, [getViewState]);
 
-  const memoLayerSwitcher = useMemo(() => {
-    return (
-      <LayerSwitcher
-        {...{
-          label: 'layers',
-          className: '',
-          bindings: {
-            visibility: visLayers,
-            namespaceFocus: isLogic
-              ? {
-                  ids: new Set(clusters.map(({ id }) => id)),
-                  selectedId: focusNamespaceId,
-                  select: (id) => setSelectedNamespaceId((current) => (current === id ? undefined : id)),
-                }
-              : undefined,
-            readComments: () => panel.scene.render.commentFeatures,
-            setVisibility: (layer, visible, style) => panel.setVisibility(layer, visible, style),
-          },
-          commentFeatures: panel.scene.render.commentFeatures,
-        }}
-      />
-    );
+  const layerSwitcher = useMemo<LayerSwitcherProps>(() => {
+    return {
+      label: '',
+      bindings: {
+        visibility: visLayers,
+        namespaceFocus: isLogic
+          ? {
+              ids: new Set(clusters.map(({ id }) => id)),
+              selectedId: focusNamespaceId,
+              select: (id) => setSelectedNamespaceId((current) => (current === id ? undefined : id)),
+            }
+          : undefined,
+        readComments: () => panel.scene.render.commentFeatures,
+        setVisibility: (layer, visible, style) => panel.setVisibility(layer, visible, style),
+      },
+      commentFeatures: panel.scene.render.commentFeatures,
+    };
   }, [visLayers, panel.scene.render.commentFeatures, clusters, isLogic, focusNamespaceId, panel]);
 
   const memoMenu = useMemo(() => {
     return (
       <Menu
+        layerSwitcher={isShowSwitcher ? layerSwitcher : undefined}
         onSelect={(request) => panel.controller.selectAndNavigate(request)}
         graph={graph}
         eventBus={eventBus}
         {...{ options, data, panel, rootStore }}
       />
     );
-  }, [options, panel.layers, graphVersion, data, rootStore]);
+  }, [layerSwitcher, isShowSwitcher, options, panel.layers, graphVersion, data, rootStore]);
 
   ///// return
   return (
@@ -296,7 +292,7 @@ const Mapgl = ({
         annotationItem={isShowLegend && showAnnotationStatus ? { label: ANNOTS_LABEL, color: ALERTING_STATES.Alerting } : undefined}
       />
 
-      {!panel.scene.pending && memoMenu}
+      <div hidden={panel.scene.pending}>{memoMenu}</div>
       <PositionStatus
         className={s.timeNcoords}
         hasAnnotations={showAnnotationStatus}
@@ -304,7 +300,6 @@ const Mapgl = ({
         isLogic={panel.isLogic}
         selectedCoord={getSelCoord}
       />
-      {isShowSwitcher && memoLayerSwitcher}
     </GraphDomObservability>
   );
 };

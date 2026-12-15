@@ -35,6 +35,8 @@ export interface LayerSwitcherInlineControl {
 }
 
 export interface LayerSwitcherProps {
+  children?: React.ReactNode;
+  showChildrenWhenCollapsed?: boolean;
   label: string;
   className?: string;
   bindings: LayerSwitcherBindings;
@@ -61,6 +63,8 @@ const defaultOptions: RenderOptions = {
 };
 
 const LayerSwitcher = ({
+  children,
+  showChildrenWhenCollapsed = false,
   label,
   className = '',
   bindings,
@@ -127,6 +131,7 @@ const LayerSwitcher = ({
       <div className="deck-widget-button">
         <div className={styles.toggleContent} ref={toggleContentRef} />
       </div>
+      {(panelVisible || showChildrenWhenCollapsed) && children}
       {panelVisible && (
         <div ref={panelRef} className="bindings" onPointerDown={(event) => event.stopPropagation()}></div>
       )}

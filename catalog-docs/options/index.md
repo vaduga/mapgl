@@ -41,7 +41,7 @@ These paths start at the panel object.
 
 | Editor control | Panel JSON path | Value |
 | --- | --- | --- |
-| Layer switcher | `options.common.isShowSwitcher` | Boolean. Show the layer visibility controls. |
+| Layer switcher | `options.common.isShowSwitcher` | Boolean. Show the layer visibility controls and node search. |
 | Highlight namespace | `options.common.focusNamespace` | String. Full namespace path, last segment, or dashboard variable. |
 | Edge legend | `options.common.isShowEdgeLegend` | Boolean. Show edge thresholds. |
 | Groups legend | `options.common.isShowLegend` | Boolean. Show node groups. |

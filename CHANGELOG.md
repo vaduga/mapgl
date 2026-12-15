@@ -1,5 +1,8 @@
 # Changelog Mapgl
 
+## 2.13.7
+- Combine widgets: LayerSwitcher with NodeSearch, and Compass with Fullscreen.
+
 ## 2.13.6
 - fix(Grafana Pages): unlock SVG icons render without a fetch(data:) call prohibited by Pages CSP.
 - fix(ResourcePicker): restore bundled SVG previews, keep custom SVG previews sanitized. Show complete icon names.

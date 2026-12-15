@@ -12,7 +12,9 @@ A routed segment shows the data for that portion of the path. A direct arc shows
 
 ## Find and filter
 
-Use node search to select a node and move the view to it. Select legend groups to show their combined nodes. Clear the group selection to show all eligible groups. Links appear when both endpoints pass the active filters. The **Annotations** toggle controls the annotation overlay.
+Open the layer switcher in the upper left to reveal node search on its right. Turning off **Layer switcher** under **Other** hides both controls.
+
+Select legend groups to show their combined nodes. Clear the group selection to show all eligible groups. Links appear when both endpoints pass the active filters. The **Annotations** toggle controls the annotation overlay.
 
 ## Saved tooltip settings
 

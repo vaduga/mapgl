@@ -1,5 +1,6 @@
 import { OrbitViewport, type Viewport, type ViewStateChangeParameters } from '@deck.gl/core';
-import { FullscreenWidget, type FullscreenWidgetProps, _Tooltip } from '@deck.gl/widgets';
+import { type FullscreenWidgetProps, _Tooltip } from '@deck.gl/widgets';
+import { ViewFullscreenWidget } from './ViewFullscreenWidget';
 import { h, render } from 'preact';
 import type { GraphScene } from '../../runtime/GraphScene';
 import { fitCartesianBounds, getLogicFitBounds } from '../../utils/mapGeometry';
@@ -14,11 +15,10 @@ export type GraphFitWidgetProps = FullscreenWidgetProps & {
   onFit?: (viewState: Record<string, unknown>) => void;
 };
 
-export class GraphFitWidget extends FullscreenWidget {
+export class GraphFitWidget extends ViewFullscreenWidget {
   private viewport?: OrbitViewport;
   private viewChanged = false;
-  private readonly fullscreenListener = () => this.onFullscreenChange();
-  declare props: FullscreenWidget['props'] &
+  declare props: ViewFullscreenWidget['props'] &
     Pick<GraphFitWidgetProps, 'scene' | 'fit' | 'fitLabel' | 'topDownRotation' | 'onFit'>;
 
   constructor(props: GraphFitWidgetProps) {
@@ -27,11 +27,6 @@ export class GraphFitWidget extends FullscreenWidget {
 
   setProps(props: Partial<GraphFitWidgetProps>): void {
     super.setProps(props);
-  }
-
-  onAdd(): void {
-    document.addEventListener('fullscreenchange', this.fullscreenListener);
-    this.onFullscreenChange();
   }
 
   /** Forward Deck's view changes so programmatic camera updates and resizes stay in fullscreen mode. */
@@ -115,10 +110,7 @@ export class GraphFitWidget extends FullscreenWidget {
   }
 
   onRemove(): void {
-    document.removeEventListener('fullscreenchange', this.fullscreenListener);
-    if (this.rootElement) {
-      render(null, this.rootElement);
-    }
+    super.onRemove();
     this.viewport = undefined;
     this.viewChanged = false;
   }
@@ -142,7 +134,7 @@ export class GraphFitWidget extends FullscreenWidget {
     }
 
     if (!this.props.scene) {
-      if (this.props.fit?.()) this.resetFitMode();
+      if (this.props.fit?.()) {this.resetFitMode();}
       return;
     }
 
@@ -153,7 +145,7 @@ export class GraphFitWidget extends FullscreenWidget {
   fitToGraph(): boolean {
     const viewport = this.viewport;
     const scene = this.props.scene;
-    if (!viewport || !scene) return false;
+    if (!viewport || !scene) {return false;}
 
     const viewId = viewport.id;
     const viewState = this.getViewState(viewId);

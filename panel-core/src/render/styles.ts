@@ -74,13 +74,6 @@ export const getStyles = () => ({
     top: spacing,
     right: spacing,
   }),
-  compass: css({
-    ...getDeckWidgetSkin(),
-    zIndex: dropdown,
-    position: 'absolute',
-    top: 'calc(' + spacing + ' + ' + buttonSize + ' + var(--theme-spacing-1-5, 12px))',
-    right: spacing,
-  }),
   layoutLoading: css({
     ...getDeckWidgetSkin(),
     zIndex: dropdown,
