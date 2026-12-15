@@ -58,7 +58,7 @@ export const getStyles = () => ({
       color: colors.textPrimary,
       display: 'none',
       pointerEvents: 'all',
-      maxHeight: 'calc(100% - ' + spacing.five + ')',
+      maxHeight: 'var(--layer-switcher-max-height, min(60vh, 400px))',
       boxSizing: 'border-box',
       overflowY: 'auto',
     },
