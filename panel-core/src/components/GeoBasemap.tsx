@@ -6,8 +6,8 @@ const GeoBasemapRenderer = lazy(() => import('./GeoBasemapRenderer'));
 const attributionStyle: CSSProperties = {
   zIndex: 1000,
   position: 'absolute',
-  right: 4,
-  bottom: 4,
+  right: '4px',
+  bottom: '4px',
 };
 
 type MapLibreProps = React.ComponentProps<typeof MapLibre>;

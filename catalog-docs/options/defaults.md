@@ -11,12 +11,6 @@ sidebar_position: 14
 - Geo coordinates are optional in graph mode.
 - Auto-layout edge routing applies in graph mode.
 
-## Fullscreen and orientation
-
-The upper-right button toggles fullscreen. In Geo mode, rotating or tilting the map replaces it with a compass. Click the compass to point north. If the map is still tilted, click again to return to a top-down view. The fullscreen button returns without changing the map center or zoom.
-
-In Node Graph mode, the same button resets orientation after rotation and fits the graph after a pan or zoom. After the graph fits, the button toggles fullscreen again.
-
 ## Fresh panel defaults
 
 In node graph mode, a new panel shows a sample graph until you select a query field for **Vertex A** in **Markers and links**. That field supplies your node IDs.

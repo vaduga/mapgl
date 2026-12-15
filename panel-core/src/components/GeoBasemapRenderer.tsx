@@ -1,4 +1,4 @@
-import MapLibre, { AttributionControl } from '@vis.gl/react-maplibre';
+import MapLibre, { useControl, type MapInstance } from '@vis.gl/react-maplibre';
 import React, { useMemo, type CSSProperties } from 'react';
 import { createClassicWorkerBootstrapSource } from '../workers/layoutWorker';
 import type { GeoBasemapProps } from './GeoBasemap';
@@ -6,6 +6,25 @@ import type { GeoBasemapProps } from './GeoBasemap';
 type GeoBasemapRendererProps = GeoBasemapProps & { attributionStyle: CSSProperties };
 
 const classicWorkerUrls = new Map<string, string>();
+
+function CollapsedAttributionControl({ style }: { style: CSSProperties }) {
+  useControl(({ mapLib }) => {
+    class CollapsedControl extends mapLib.AttributionControl {
+      onAdd(map: MapInstance): HTMLElement {
+        const container = super.onAdd(map);
+        // Attribution can arrive after onAdd. Mark it compact now so MapLibre
+        // does not expand it when source attribution first appears.
+        container.classList.add('maplibregl-compact');
+        container.classList.remove('maplibregl-compact-show');
+        container.removeAttribute('open');
+        Object.assign(container.style, style);
+        return container;
+      }
+    }
+    return new CollapsedControl({ compact: true });
+  });
+  return null;
+}
 
 function getMapLibreWorkerUrl(workerModuleUrl: string): string {
   if (globalThis.origin !== 'null') {
@@ -44,7 +63,7 @@ function GeoBasemapRenderer({ assets, attributionStyle, mapStyle, onLoad, style,
       viewState={viewState}
       attributionControl={false}
     >
-      <AttributionControl style={attributionStyle} />
+      <CollapsedAttributionControl style={attributionStyle} />
     </MapLibre>
   );
 }

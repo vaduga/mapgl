@@ -16,19 +16,43 @@ const spacingThreeQuarters = 'var(--theme-spacing-0-75, 6px)';
 const spacingTwo = 'var(--theme-spacing-2, 16px)';
 const buttonSize = 'var(--button-size, 28px)';
 
+const legendFontSize = 'var(--theme-font-size-small, 12px)';
+
 export const getStyles = () => ({
   container: css({
-    '.maplibregl-ctrl-attrib-button': {
-      display: 'none',
+    // Allow DeckGL widgets to stack independently of the map canvas.
+    '> #deckgl-wrapper': {
+      zIndex: 'auto !important',
+    },
+    '.deck-widget-container': {
+      zIndex: `calc(${dropdown} + 1)`,
     },
     backgroundColor: backgroundSecondary,
   }),
   geoContainer: css({
     backgroundColor: 'transparent',
-    '> #deckgl-wrapper > .deck-events-root > .maplibregl-map': {
-      zIndex: '0 !important',
+    '.maplibregl-map': {
+      zIndex: 'auto !important',
+      fontFamily: 'inherit',
     },
-    '> #deckgl-wrapper > .deck-events-root > #deckgl-overlay': {
+    '.maplibregl-ctrl-attrib': {
+      fontSize: legendFontSize,
+      background: backgroundSecondary,
+      borderRadius: 4,
+      paddingLeft: spacingHalf,
+    },
+    '.maplibregl-ctrl-attrib-button': {
+      float: 'right',
+      listStyle: 'none',
+      cursor: 'pointer',
+      textAlign: 'center',
+      width: 20,
+      '&::before': { content: '"ⓘ"' },
+    },
+    '.maplibregl-ctrl-attrib-inner': {
+      display: 'inline',
+    },
+    '#deckgl-overlay': {
       zIndex: 1,
     },
   }),
@@ -111,7 +135,7 @@ export const getStyles = () => ({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
-    fontSize: 'var(--theme-font-size-small, 12px)',
+    fontSize: legendFontSize,
     columnGap: spacingQuarter,
     rowGap: spacingQuarter,
     padding: spacingQuarter,
@@ -127,7 +151,7 @@ export const getStyles = () => ({
       borderRadius: 4,
       background: 'transparent',
       color: 'inherit',
-      fontSize: 'var(--theme-font-size-small, 12px)',
+      fontSize: legendFontSize,
       '&::before': {
         content: '""',
         width: 8,
@@ -172,7 +196,7 @@ export const getStyles = () => ({
   }),
   timeNcoords: css({
     position: 'absolute',
-    zIndex: dropdown,
+    zIndex: 2,
     display: 'flex',
     alignItems: 'center',
     gap: spacing,
