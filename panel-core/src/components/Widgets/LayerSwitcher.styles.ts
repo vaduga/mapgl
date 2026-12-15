@@ -23,8 +23,10 @@ const spacing = {
   twoAndHalf: 'var(--theme-spacing-2-5, 20px)',
   four: 'var(--theme-spacing-4, 32px)',
   five: 'var(--theme-spacing-5, 40px)',
-  labelLeft: 'var(--theme-spacing-3-375, 27px)',
 };
+
+const controlSize = 'var(--theme-font-size-body, 14px)';
+const checkboxOffset = `calc(${controlSize} + ${spacing.half})`;
 
 export const getStyles = () => ({
   root: css({
@@ -56,9 +58,10 @@ export const getStyles = () => ({
       borderRadius: 'var(--theme-radius-default, 4px)',
       backgroundColor: 'color-mix(in srgb, ' + colors.backgroundPrimary + ' 90%, transparent)',
       color: colors.textPrimary,
+      fontSize: 'var(--theme-font-size-body, 14px)',
       display: 'none',
       pointerEvents: 'all',
-      maxHeight: 'var(--layer-switcher-max-height, min(60vh, 400px))',
+      maxHeight: 'var(--layer-switcher-max-height, min(80vh, 600px))',
       boxSizing: 'border-box',
       overflowY: 'auto',
     },
@@ -71,32 +74,39 @@ export const getStyles = () => ({
       paddingLeft: 0,
     },
     '& ul ul': {
-      paddingLeft: spacing.nested,
+      paddingLeft: controlSize,
       margin: spacing.micro + ' 0 0',
     },
     '& li': {
       position: 'relative',
-      marginTop: spacing.threeEighths,
+      marginTop: spacing.micro,
     },
     '& li.group + li.group': {
-      marginTop: spacing.compact,
+      marginTop: spacing.half,
     },
     '& li.group > label, & li.group > .layer-switcher-namespace-label': {
       fontWeight: 'bold',
     },
     '& li input': {
       position: 'absolute',
-      left: spacing.nested,
-      height: 'var(--theme-font-size-body, 14px)',
-      width: 'var(--theme-font-size-body, 14px)',
-      fontSize: 'var(--theme-font-size-body, 14px)',
+      left: checkboxOffset,
+      height: controlSize,
+      width: controlSize,
+      fontSize: controlSize,
       accentColor: colors.accent,
     },
+    '& .group.layer-switcher-fold > input': {
+      left: `calc(${checkboxOffset} + ${controlSize})`,
+    },
     '& li label, & .layer-switcher-namespace-label': {
-      paddingLeft: 'calc(' + spacing.labelLeft + ' + ' + spacing.compact + ')',
+      paddingLeft: `calc(${checkboxOffset} + ${controlSize} + ${spacing.half})`,
       paddingRight: spacing.nested,
       display: 'inline-block',
       marginTop: spacing.micro,
+      verticalAlign: spacing.quarter,
+    },
+    '& .group.layer-switcher-fold > label, & .group.layer-switcher-fold > .layer-switcher-namespace-label': {
+      paddingLeft: `calc(${checkboxOffset} + ${controlSize} + ${controlSize} + ${spacing.half})`,
     },
     '& .layer-switcher-namespace-label > button': {
       font: 'inherit',
@@ -156,8 +166,8 @@ export const getStyles = () => ({
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
-      width: 'var(--theme-font-size-body, 14px)',
-      height: 'var(--theme-font-size-body, 14px)',
+      width: controlSize,
+      height: controlSize,
       margin: 0,
       padding: 0,
       borderRadius: 0,
@@ -168,6 +178,9 @@ export const getStyles = () => ({
       fontSize: 'var(--theme-font-size-small, 12px)',
       lineHeight: 1,
     },
+    '& .group.layer-switcher-fold > button': {
+      left: checkboxOffset,
+    },
     '& .group > button:hover, & .group > button:focus': {
       background: colors.backgroundPrimary,
     },
@@ -176,7 +189,7 @@ export const getStyles = () => ({
       alignItems: 'center',
       justifyContent: 'center',
       color: colors.contrastText,
-      fontSize: 'var(--theme-font-size-body, 14px)',
+      fontSize: controlSize,
       lineHeight: 1,
       fontWeight: 400,
       transformOrigin: 'center',
