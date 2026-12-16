@@ -85,7 +85,10 @@ export function getFeatureArrowAngle(d: ArrowFeature, placement: ArrowPlacement,
   return pts ? getArrowAngle(pts.base, pts.tip, isGeo) : 0;
 }
 
-export function getArrowSize(d: ArrowFeature): number {
+export function getArrowSize(d: ArrowFeature, isLogic = false): number {
+  if (isLogic && d.properties.layoutArrowSize !== undefined) {
+    return d.properties.layoutArrowSize;
+  }
   return getEdgeArrowSize(d?.properties?.edgeStyle?.size);
 }
 
@@ -191,7 +194,7 @@ export const EdgeArrowLayer = (props) => {
       return pos ?? [0, 0];
     },
     getAngle: (d: ArrowItem) => getFeatureArrowAngle(d.feature, d.placement, !isLogic),
-    getSize: (d: ArrowItem) => getArrowSize(d.feature),
+    getSize: (d: ArrowItem) => getArrowSize(d.feature, isLogic),
     getColor: (d: ArrowItem) => (d.feature.skip ? [0, 0, 0, 0] : getArrowColor(d.feature, props.overlayEnabled)),
 
     // deck.gl accepts an asynchronous canvas atlas at runtime.

@@ -92,6 +92,7 @@ export type BiColProps = {
   liveMetric?: number;
   ack?: boolean;
   msg?: string;
+  layoutArrowSize?: number;
   arrowAngles?: {
     start: number | undefined;
     end: number | undefined;

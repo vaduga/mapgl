@@ -20,6 +20,7 @@ import type {
   GraphVisualInput,
   GraphVisualState,
 } from './types';
+import { getEdgeArrowSize } from '../utils/layout-geometry';
 import { PACKED_INVALID_REF } from './packedRelations';
 
 type LayerVisualInput = Omit<GraphVisualInput, 'configs'> & { readonly config: GraphVisualConfig };
@@ -435,7 +436,12 @@ export function resolveGraphVisuals(input: GraphVisualInput): GraphStageResult<G
           )
         : previous;
       if (eligible && visual && previous) {
-        visual = Object.freeze({ ...visual, feature: { ...previous.feature, ...visual.feature } });
+        // The layout reserved space for the original arrow, even if live metrics change line width.
+        const layoutArrowSize = previous.feature.layoutArrowSize ?? getEdgeArrowSize(previous.style.size);
+        visual = Object.freeze({
+          ...visual,
+          feature: { ...previous.feature, ...visual.feature, layoutArrowSize },
+        });
       }
       edgeUnits[unitRef] = visual;
       if (
