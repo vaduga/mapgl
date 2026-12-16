@@ -41,7 +41,7 @@ export class GraphEdgeIndex {
     return this._revision;
   }
 
-  /** Stable read header sharing unchanged packed arrays. Mutations copy only changed tables. */
+  /** Stable read header sharing unchanged packed arrays. Reset allocates new tables. */
   snapshot(): GraphEdgeIndex {
     this.ensureFinalized();
     if (!this.captured) {
@@ -205,56 +205,6 @@ export class GraphEdgeIndex {
     return this.vertexRefs.subarray(this.vertexOffsets[recordRef], this.vertexOffsets[recordRef + 1]);
   }
 
-  replaceRecordVertexRefs(recordRef: number, vertexRefs: ReadonlyArray<number | undefined>): Int32Array {
-    this.ensureFinalized();
-    this.assertRecordRef(recordRef);
-    const start = this.vertexOffsets[recordRef];
-    const end = this.vertexOffsets[recordRef + 1];
-    const replacement = Int32Array.from(vertexRefs, (vertexRef) => vertexRef ?? INVALID_VERTEX_REF);
-    const next = new Int32Array(this.vertexRefs.length - (end - start) + replacement.length);
-    next.set(this.vertexRefs.subarray(0, start));
-    next.set(replacement, start);
-    next.set(this.vertexRefs.subarray(end), start + replacement.length);
-    const delta = replacement.length - (end - start);
-    this.vertexOffsets = this.vertexOffsets.slice();
-    this.changed();
-    for (let nextRecordRef = recordRef + 1; nextRecordRef < this.vertexOffsets.length; nextRecordRef++) {
-      this.vertexOffsets[nextRecordRef] += delta;
-    }
-    this.vertexRefs = next;
-    return this.getRecordVertexView(recordRef);
-  }
-
-  replaceUnitEdges(unitRef: number, edges: readonly Edge[]): readonly [number, number] {
-    this.ensureFinalized();
-    this.assertUnitRef(unitRef);
-    const [start, end] = this.getUnitRange(unitRef);
-    const recordRef = this.findUnitRecordRef(unitRef);
-    const replacement = [...edges];
-    const delta = replacement.length - (end - start);
-
-    this.edgePool = [...this.edgePool.slice(0, start), ...replacement, ...this.edgePool.slice(end)];
-    this.edgeRecordRefs = replaceUint32Range(
-      this.edgeRecordRefs,
-      start,
-      end,
-      replacement.map(() => recordRef)
-    );
-    this.edgeUnitRefs = replaceUint32Range(
-      this.edgeUnitRefs,
-      start,
-      end,
-      replacement.map(() => unitRef)
-    );
-    this.unitOffsets = this.unitOffsets.slice();
-    this.changed();
-    for (let nextUnitRef = unitRef + 1; nextUnitRef < this.unitOffsets.length; nextUnitRef++) {
-      this.unitOffsets[nextUnitRef] += delta;
-    }
-    this.edgeRefs = new WeakMap(this.edgePool.map((edge, edgeRef) => [edge, edgeRef] as const));
-    return [start, start + replacement.length];
-  }
-
   getRecordLayerIndex(recordRef: number): number {
     this.assertRecordRef(recordRef);
     return (this.finalized ? this.layerIndexes : this.stagedLayerIndexes)[recordRef];
@@ -265,23 +215,6 @@ export class GraphEdgeIndex {
     return this.recordMetadata?.get(recordRef);
   }
 
-  clone(): GraphEdgeIndex {
-    this.ensureFinalized();
-    const clone = new GraphEdgeIndex();
-    clone.edgePool = [...this.edgePool];
-    clone.recordUnitOffsets = this.recordUnitOffsets.slice();
-    clone.unitOffsets = this.unitOffsets.slice();
-    clone.edgeRecordRefs = this.edgeRecordRefs.slice();
-    clone.edgeUnitRefs = this.edgeUnitRefs.slice();
-    clone.vertexOffsets = this.vertexOffsets.slice();
-    clone.vertexRefs = this.vertexRefs.slice();
-    clone.layerIndexes = this.layerIndexes.slice();
-    clone.recordMetadata = this.recordMetadata && new Map(this.recordMetadata);
-    clone.edgeRefs = new WeakMap(clone.edgePool.map((edge, edgeRef) => [edge, edgeRef] as const));
-    clone.releaseStaging();
-    clone.finalized = true;
-    return clone;
-  }
 
   reset(): void {
     this.changed();
@@ -329,20 +262,6 @@ export class GraphEdgeIndex {
     }
   }
 
-  private findUnitRecordRef(unitRef: number): number {
-    let low = 0;
-    let high = this.recordCount;
-    while (low < high) {
-      const middle = (low + high) >>> 1;
-      if (this.recordUnitOffsets[middle + 1] <= unitRef) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
-  }
-
   private releaseStaging(): void {
     this.stagedRecordUnitOffsets = [];
     this.stagedUnitOffsets = [];
@@ -352,17 +271,4 @@ export class GraphEdgeIndex {
     this.stagedVertexRefs = [];
     this.stagedLayerIndexes = [];
   }
-}
-
-function replaceUint32Range(
-  source: Uint32Array<ArrayBuffer>,
-  start: number,
-  end: number,
-  replacement: readonly number[]
-): Uint32Array<ArrayBuffer> {
-  const next = new Uint32Array(source.length - (end - start) + replacement.length);
-  next.set(source.subarray(0, start));
-  next.set(replacement, start);
-  next.set(source.subarray(end), start + replacement.length);
-  return next;
 }

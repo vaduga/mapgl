@@ -30,7 +30,6 @@ export class PointStore {
   editable = false;
   isDrawerOpen = false;
   isShowCenter: ViewState | undefined = undefined;
-  commentOpenIdx = -1;
   selCoord:
     | {
         coordinates: [number, number];
@@ -110,10 +109,6 @@ export class PointStore {
     this.editable = editable;
   };
 
-  get getCommentOpenIdx() {
-    return this.commentOpenIdx;
-  }
-
   get getisDrawerOpen() {
     return this.isDrawerOpen;
   }
@@ -138,10 +133,6 @@ export class PointStore {
 
   setMode = (mode: 'modify' | 'view') => {
     this.mode = mode;
-  };
-
-  setCommentOpenIdx = (i: number) => {
-    this.commentOpenIdx = i;
   };
 
   setDrawerOpen = (flag: boolean) => {

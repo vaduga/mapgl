@@ -290,12 +290,6 @@ export class GraphScene {
     return true;
   }
 
-  editPosition(index: number, value: number): void {
-    const positions = this.current.positions.slice();
-    positions[index] = value;
-    this.update({ positions });
-  }
-
   setActiveGroups(groups: Uint8Array): void {
     this._visibility.setActiveGroups(groups);
     this.invalidatePresentation();

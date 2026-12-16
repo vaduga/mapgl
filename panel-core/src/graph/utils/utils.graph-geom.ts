@@ -44,7 +44,6 @@ export interface EdgeGeometryInput {
   };
   readonly layoutIncludesProjection: boolean;
   readonly snapshot?: GraphFrameSnapshot;
-  readonly resolveRoute?: (edge: Edge) => { path: CoordRef[]; vertexRefs: ArrayLike<number> } | undefined;
   readonly edgeOffsetStrategies: readonly EdgeOffsetStrategy[];
 }
 
@@ -59,11 +58,6 @@ function getIndexedRoute(input: EdgeGeometryInput, edge: Edge) {
       path: nodes.map((node) => node.id),
       vertexRefs: Int32Array.from(nodes, (node) => getNodeData(node)?.wasmId ?? -1),
     };
-  }
-
-  const providedRoute = input.resolveRoute?.(edge);
-  if (providedRoute) {
-    return providedRoute;
   }
 
   const snapshot = input.snapshot;
@@ -178,8 +172,7 @@ export function getEdgesGeometry(input: EdgeGeometryInput): PreparedEdgeGeometry
         if (record?.id === id) {
           return namespaceGraphs.get(record.namespaceId)?.findNode(id);
         }
-        // Edited/private routes retain their unit's actual hop identities even
-        // when a snapshot no longer has the route's vertex reference.
+        // Layout ports can introduce hops outside the datasource snapshot.
         const ordinal = parPath.slice(0, index + 1).filter((item) => typeof item === 'string').length - 1;
         const node =
           ordinal === 0

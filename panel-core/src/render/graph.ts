@@ -115,7 +115,6 @@ export interface RenderPositionState {
 export interface RenderPreparationOptions {
   readonly positionState?: (input: CapturedRenderInput) => RenderPositionState | undefined;
   readonly edgeOffsetStrategies?: EdgeGeometryInput['edgeOffsetStrategies'];
-  readonly resolveRoute?: EdgeGeometryInput['resolveRoute'];
   readonly getBoundaries?: (context: SubgraphBoundaryContext) => SubgraphBoundaryRecord[];
   readonly boundaries?: readonly SubgraphBoundaryRecord[];
   readonly includeRootBounds?: boolean;
@@ -258,7 +257,6 @@ export function prepareGraphRender(
         transformCoordinates: positionState?.edgeCoordinates,
         snapshot: input.snapshot,
         edgeOffsetStrategies: options.edgeOffsetStrategies ?? [],
-        resolveRoute: options.resolveRoute,
       });
   const computedBoundaries =
     p.bounds && p.isLogic && input.ready
@@ -328,16 +326,6 @@ export interface PrimaryFactories {
     positions: ReturnType<NonNullable<PreparedGraphRender['positionState']>['update']> | undefined,
     visible: boolean
   ) => { nodes: RenderLayer[]; edges: RenderLayer[] };
-  readonly node?: (
-    props: PrimaryLayerProps & { biCol: GraphBiFeatCol; visible: boolean; pointTypeOverride?: string; idSuffix: string }
-  ) => LayerFactoryResult;
-  readonly edge?: (
-    props: PrimaryLayerProps & {
-      batchId: string;
-      linesCollection: { type: 'FeatureCollection'; features: PreparedEdgeGeometry['routed'][string] };
-      visible: boolean;
-    }
-  ) => LayerFactoryResult;
   readonly bounds?: (
     props: PrimaryLayerProps & { rects: BoundaryCollection; biCols: GraphBiFeatCol[]; id: string }
   ) => LayerFactoryResult;
@@ -561,7 +549,7 @@ export function buildPrimaryLayers(
       pointTypeOverride: p.pointType,
       idSuffix: `-${encodeURIComponent(biCol.dataLayerId ?? '')}${p.nodeIdSuffix ?? ''}`,
     };
-    nodes.push(...normalizeLayers((factories.node ?? NodesGeojsonLayer)(props)));
+    nodes.push(...normalizeLayers(NodesGeojsonLayer(props)));
     if (p.placeholders) {
       nodes.push(PlaceholderTextLayer(props));
     }
@@ -602,7 +590,7 @@ export function buildPrimaryLayers(
         linesCollection: sharedCollection(features),
         curveSegments: segments,
       };
-      edges.push(...normalizeLayers((factories.edge ?? EdgesGeojsonLayer)(props)), EdgeArrowLayer(props));
+      edges.push(...normalizeLayers(EdgesGeojsonLayer(props)), EdgeArrowLayer(props));
     } else {
       const props = { ...common, positionTransform: edgeTransform, batchId, visible, lineFeatures: features };
       edges.push(MyArcLayer(props));

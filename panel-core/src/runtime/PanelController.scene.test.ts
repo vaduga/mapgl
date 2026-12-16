@@ -154,7 +154,7 @@ it.each([true, false])(
     await controller.update(input);
     const before = controller.state!;
     const graph = scene.render.graph;
-    const edgeIndex = scene.render.edgeIndex.clone();
+    const edgeIndex = scene.render.edgeIndex.snapshot();
     const positions = new Float64Array([10, 20, 30, 40, 50, 60]);
     const curveGroups = new Map();
     scene.update({ positions, curveGroups, edgeIndex });

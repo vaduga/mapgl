@@ -134,12 +134,9 @@ it('prepares matching routed/arc indexes without touching graph metadata or borr
   expect(prepared.geometry.routed.external.map((feature) => feature.edgeRef)).toEqual([0, 1]);
   expect(input.render.graph).toBe(controller.scene.render.graph);
   const positions = input.render.positions.slice();
-  controller.scene.editPosition(0, 9);
-  const firstEdit = controller.scene.render.positions;
-  controller.scene.editPosition(1, 12);
+  controller.scene.update({ positions: Float64Array.of(9, 12) });
   expect(input.render.positions).toEqual(positions);
-  expect(firstEdit[1]).toBe(positions[1]);
-  expect(controller.scene.render.positions).not.toBe(firstEdit);
+  expect(controller.scene.render.positions).not.toBe(input.render.positions);
   controller.dispose();
 });
 
@@ -172,7 +169,7 @@ it.each(['visual', 'visibility', 'projection', 'resource', 'edge-index'])(
     } else if (change === 'resource') {
       controller.scene.invalidatePresentation();
     } else {
-      controller.scene.render.edgeIndex.replaceRecordVertexRefs(0, [1, 0]);
+      controller.scene.render.edgeIndex.reset();
     }
     pending.resolve({ accept, dispose: release });
     await request;
@@ -282,7 +279,7 @@ it.each(['edge-index revision', 'edge-index replacement', 'scene generation'])(
       dispose = jest.fn();
     const request = session.instant(() => pending.promise);
     if (change === 'edge-index revision') {
-      controller.scene.render.edgeIndex.replaceRecordVertexRefs(0, [1, 0]);
+      controller.scene.render.edgeIndex.reset();
     } else if (change === 'edge-index replacement') {
       controller.scene.update({ edgeIndex: new GraphEdgeIndex() });
     } else {
@@ -327,7 +324,7 @@ it.each([
     mappings: base.prepared.geometry.mappings.map((mapping) => ({ ...mapping!, lineId: 42 })),
   };
   const node = new GeoJsonLayer({ id: 'new-node' });
-  extension = { prepared: { geometry }, factories: { node: () => node }, accept, dispose };
+  extension = { prepared: { geometry }, factories: { additionalLayers: () => ({ nodes: [node], edges: [] }) }, accept, dispose };
   const observations: unknown[] = [];
   session.subscribe(() => {
     observations.push({
@@ -342,7 +339,7 @@ it.each([
     expect(await request).toBe(kind === 'full' ? session.frame : true);
   }
   expect(session.frame).not.toBe(base);
-  expect(session.frame!.bundle.nodes).toEqual([node]);
+  expect(session.frame!.bundle.nodes).toContain(node);
   expect(session.frame!.prepared.geometry).toBe(geometry);
   expect(session.layers).toEqual(session.frame!.layers);
   expect(observations.length).toBeGreaterThan(0);
@@ -476,10 +473,10 @@ it('assembles instant contributions in core and owns their acceptance and reject
   expect(
     await session.instant((base) => ({
       base,
-      extension: { factories: { node: () => node }, accept, dispose },
+      extension: { factories: { additionalLayers: () => ({ nodes: [node], edges: [] }) }, accept, dispose },
     }))
   ).toBe(true);
-  expect(session.frame!.bundle.nodes).toEqual([node]);
+  expect(session.frame!.bundle.nodes).toContain(node);
   expect(session.frame!.bundle.secondary).toEqual([secondary]);
   expect(accept).toHaveBeenCalledTimes(1);
   const rejected = deferred<InstantRenderPatch>();
@@ -498,7 +495,7 @@ it('assembles instant contributions in core and owns their acceptance and reject
   controller.dispose();
 });
 
-it('shares immutable index tables until an edit replaces a table, including shifted numeric references', async () => {
+it('keeps captured index tables stable when the source index resets', async () => {
   const controller = await fixture();
   const index = controller.scene.render.edgeIndex;
   const before = index.snapshot();
@@ -506,9 +503,8 @@ it('shares immutable index tables until an edit replaces a table, including shif
   const vertexBuffer = before.getRecordVertexView(0).buffer;
   expect(index.snapshot()).toBe(before);
   expect(index.getRecordVertexView(0).buffer).toBe(vertexBuffer);
-  index.replaceUnitEdges(0, []);
-  index.replaceRecordVertexRefs(0, [0, 2, 1]);
-  expect(index.getEdge(0)).toBe(secondEdge);
+  index.reset();
+  expect(index.edgeCount).toBe(0);
   expect(before.getEdge(1)).toBe(secondEdge);
   expect(before.edgeCount).toBe(2);
   expect([...before.getRecordVertexView(0)]).toEqual([0, 1]);
@@ -604,12 +600,6 @@ it('supports multi-layer namespaces, repeated routes and rich symbols through th
   expect(node.props.pointType).toContain('icon');
   expect(atlas.diagnostics.gaugeRecordCount).toBe(1);
   expect(atlas.diagnostics.segmentCount).toBeGreaterThan(1);
-  const override = new GeoJsonLayer({ id: 'editable-substitute' });
-  const custom = buildPrimaryLayers(input, prepared, {
-    factories: { node: () => [override], edge: () => [], bounds: () => override },
-  });
-  expect(custom.nodes).toContain(override);
-  expect(custom.edges!.every((layer) => layer.id.startsWith('edges-arrow-'))).toBe(true);
   const arcInput = { ...input, presentation: { ...input.presentation, isRouted: false } };
   expect(composeRenderLayers(buildPrimaryLayers(arcInput, prepared)).map((layer) => layer.id)).toContain(
     'edges-arc-baseshared'

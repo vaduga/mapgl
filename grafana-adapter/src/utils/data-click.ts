@@ -98,7 +98,6 @@ export const expandTooltip = (info: any, panel: any, dataClickProps: any) => {
     const locName = props?.locName ?? edge?.source.id;
 
     if (comId !== undefined && edge) {
-      const { index } = props;
       panel.controller.selectAndNavigate({
         nodeId: locName,
         namespaceId: (edge.source.parent as Graph).id,
@@ -107,16 +106,12 @@ export const expandTooltip = (info: any, panel: any, dataClickProps: any) => {
         edgeId: edge.id,
       });
       if (isExtended) {
-        dataClickProps.setCommentOpenIdx(index);
         dataClickProps.setDrawerOpen(true);
       }
       return;
     }
 
     if (graphInteraction?.kind === 'edge' && edge) {
-      if (isExtended) {
-        dataClickProps.setCommentOpenIdx(-1);
-      }
       // Keep the picked hop for inspection; selection resolves the logical route's source.
       panel.controller.selectElement({
         kind: 'edge',
@@ -132,9 +127,6 @@ export const expandTooltip = (info: any, panel: any, dataClickProps: any) => {
     }
 
     if (locName) {
-      if (isExtended) {
-        dataClickProps.setCommentOpenIdx(-1);
-      }
       const nodeMap = subGraph ? getGraphNodeMap(subGraph) : undefined;
       const node = nodeMap?.get(locName) ?? subGraph;
       setTooltipObject({

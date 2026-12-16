@@ -79,7 +79,6 @@ export type BiColProps = {
   featSource: FeatSource;
   graph?: Graph;
   rxPtId?: string;
-  restoreCoords?: Position;
   metadata?: Record<string, unknown>;
   overlayColor?: RGBAColor;
   thrColor?: string; /// injected to get style group from props
@@ -117,7 +116,6 @@ export interface Feature<G extends Geometry | null = Geometry, P = BiColProps> {
   type: 'Feature' | 'LineString' | 'Polygon' | 'MultiLineString';
   rowIndex: number; // extra index for edges info on duplicate node records
   rxPtId?: string | undefined;
-  restoreCoords?: Position;
   geometry?: G;
   properties: P;
 }
