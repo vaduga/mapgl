@@ -161,7 +161,6 @@ const config = async (env: Record<string, unknown>): Promise<Configuration[]> =>
     entry: { 'layout-worker': path.join(coreSourcePath, 'workers/layout-worker.ts') },
     module: config.module,
     resolve: config.resolve,
-    experiments: { outputModule: true },
     // Keep each explicit engine import self-contained instead of extracting vendor chunks.
     optimization: { minimize: Boolean(env.production), chunkIds: 'named', splitChunks: false },
     output: {
