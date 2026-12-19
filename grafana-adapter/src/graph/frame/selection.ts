@@ -103,6 +103,23 @@ export async function resolveGraphFrames(
         : {}),
     };
 
+    const namespaceFields = (side: 'source' | 'target', names?: string | string[]) => {
+      if (!options.isLogic || !names?.length) {
+        return undefined;
+      }
+      const fields = (Array.isArray(names) ? names : [names]).map((name) =>
+        optionalField(
+          selection,
+          name,
+          `missing-${side}-namespace-field`,
+          `${side} namespace`,
+          diagnostics,
+          options.layerName
+        )
+      );
+      return fields.every((field) => field !== undefined) ? fields : undefined;
+    };
+
     resolved.push(
       Object.freeze({
         selection,
@@ -123,26 +140,8 @@ export async function resolveGraphFrames(
           diagnostics,
           options.layerName
         ),
-        sourceNamespace: options.isLogic
-          ? optionalField(
-              selection,
-              options.sourceNamespaceField,
-              'missing-source-namespace-field',
-              'source namespace',
-              diagnostics,
-              options.layerName
-            )
-          : undefined,
-        targetNamespace: options.isLogic
-          ? optionalField(
-              selection,
-              options.targetNamespaceField,
-              'missing-target-namespace-field',
-              'target namespace',
-              diagnostics,
-              options.layerName
-            )
-          : undefined,
+        sourceNamespace: namespaceFields('source', options.sourceNamespaceField),
+        targetNamespace: namespaceFields('target', options.targetNamespaceField),
         location: Object.freeze(location),
       })
     );

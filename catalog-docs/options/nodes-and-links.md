@@ -42,7 +42,9 @@ all configured graph layers are collected.
 
 ### Location and identity
 
-For a path, **Vertex A namespace** can contain an array with one namespace per node, including both endpoints. Mapgl ignores **Vertex B namespace** on that row. Refer to [Identity and namespaces](../data-formats/identity.md).
+Under **Optional identity → Namespaces**, use **Vertex A** and **Vertex B** to select namespace fields from the outermost level to the innermost. For example, select `RemoteLocation` and then `VertexANamespace` for A, and `RemoteLocation` and then `VertexBNamespace` for B. A blank rack places a node directly under its location.
+
+For a path, **Vertex A namespace** can contain an array with one namespace per node, including both endpoints. Mapgl ignores **Vertex B namespace** on that row. Compare [scalar and array examples for the same path](../data-formats/identity.md#assign-namespaces-along-a-path).
 
 These fields define how Mapgl builds the topology:
 
@@ -51,7 +53,7 @@ These fields define how Mapgl builds the topology:
 - **Edge ID**: optional link identity. Use a unique value for every parallel link that should stay separate. Reuse a value only for consecutive rows that form one continuous route; fields from each row remain available on its displayed route portion.
 - **Vertex A namespace**: optional namespace for source nodes in graph mode.
 - **Vertex B namespace**: optional namespace for target nodes in graph mode. It can be configured independently; an unset source namespace uses `external`.
-- **Namespace layers separator**: one or two symbols used to split nested namespace values. Choose `.`, `,`, or `-`, or enter a custom separator. It appears when either namespace field is configured and defaults to `.`.
+- **Namespace layers separator**: one or two symbols used to split nested namespace values. Choose `.`, `,`, or `-`, or enter a custom separator. It appears when either selector has exactly one field and defaults to `.`.
 - Geo mode uses one shared `external` namespace; namespace field selections are ignored there.
 - **Search by**: uses only the selected fields, or the location name if none are selected.
 
@@ -123,8 +125,8 @@ Each path below is relative to the selected **Markers and links** layer at `opti
 | Vertex A | `locField` | Source node ID field name. |
 | Vertex B | `parField` | Target ID or path field name. |
 | Edge ID | `optional.edgeId` | Link identity field name. |
-| Vertex A namespace | `optional.vertexA_NS` | Source or per-path namespace field name. |
-| Vertex B namespace | `optional.vertexB_NS` | Target namespace field name. |
+| Namespaces → Vertex A | `optional.vertexA_NS` | Ordered source or path fields, for example `["site","rack"]`. |
+| Namespaces → Vertex B | `optional.vertexB_NS` | Ordered target fields, for example `["site","targetRack"]`. |
 | Namespace layers separator | `optional.nsSeparator` | One- or two-symbol string, default `"."`. |
 | Search by | `optional.searchProps` | Array of field names, for example `["hostname","site"]`. |
 | Location mode | `location.mode` | `"auto"` for automatic detection or `"coords"` to select coordinate fields. Other modes are `"geojson"`, `"geohash"`, and `"lookup"`. |

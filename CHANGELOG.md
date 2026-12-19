@@ -1,5 +1,8 @@
 # Changelog Mapgl
 
+## 2.13.8
+- build nested namespaces for Vertex A and Vertex B by selecting fields in order, from outermost to innermost. Single field option with layers separator remains default.
+
 ## 2.13.7
 - Combine widgets: LayerSwitcher with NodeSearch, and Compass with Fullscreen.
 

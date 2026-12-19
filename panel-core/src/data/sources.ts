@@ -34,7 +34,7 @@ export interface GraphSource extends SourceView {
   /** Optional logical-route override: one namespace per full path node, including both endpoints.
    * Endpoints must match sourceNamespace and targetNamespace. When absent, all nodes except
    * the final target use sourceNamespace; the final target uses targetNamespace. */
-  readonly routeNamespaces?: ValueColumn<readonly string[] | undefined>;
+  readonly routeNamespaces?: ValueColumn<readonly unknown[] | undefined>;
   position(rowIndex: number): readonly [number, number] | undefined;
 }
 

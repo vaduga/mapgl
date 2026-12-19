@@ -18,7 +18,7 @@ import type {
   GraphStageResult,
 } from './types';
 
-import type { GraphSource, ValueColumn } from '../../data';
+import { NamespaceParts, invalidNamespace, type GraphSource, type ValueColumn } from '../../data';
 
 interface MutableNode {
   key: string;
@@ -61,10 +61,14 @@ function namespaceSeparator(value: string | undefined): string {
   return value && Array.from(value).length <= 2 ? value : '.';
 }
 
+function validNamespace(value: unknown) {
+  return value instanceof NamespaceParts || normalizeId(value) !== undefined;
+}
+
 function normalizeNamespace(value: unknown, fallback: string, separator: string | undefined) {
   const label = normalizeId(value) ?? fallback;
-  const resolvedSeparator = namespaceSeparator(separator);
-  const parts = label.split(resolvedSeparator);
+  const resolvedSeparator = value instanceof NamespaceParts ? '.' : namespaceSeparator(separator);
+  const parts = value instanceof NamespaceParts ? value.parts : label.split(resolvedSeparator);
   const id = joinNsParts(parts);
   const prefixes = getNsPrefixes(id);
   return {
@@ -189,16 +193,18 @@ export async function normalizeGraphSources(
   const knownNamespaces = new Set<string>();
   for (const { options, sources } of resolvedLayers) {
     const fallback = options.isLogic ? (options.defaultNamespace ?? CMN_NAMESPACE) : CMN_NAMESPACE;
-    for (const source of sources)
-      {for (let row = 0; row < source.rowCount; row++) {
-        if (!normalizeId(source.nodeId.get(row))) {continue;}
-        const namespace = normalizeNamespace(
-          options.isLogic ? fieldValue(source.sourceNamespace, row) : undefined,
-          fallback,
-          options.namespaceSeparator
-        );
-        for (const [id] of namespace.labels) {knownNamespaces.add(id);}
-      }}
+    for (const source of sources) {
+      for (let row = 0; row < source.rowCount; row++) {
+        const value = options.isLogic ? fieldValue(source.sourceNamespace, row) : undefined;
+        if (!normalizeId(source.nodeId.get(row)) || value === invalidNamespace) {
+          continue;
+        }
+        const namespace = normalizeNamespace(value, fallback, options.namespaceSeparator);
+        for (const [id] of namespace.labels) {
+          knownNamespaces.add(id);
+        }
+      }
+    }
   }
 
   const nodeBuilders = new Map<string, MutableNode>();
@@ -239,20 +245,25 @@ export async function normalizeGraphSources(
           continue;
         }
 
-        const sourceNamespace = options.isLogic
-          ? normalizeNamespace(
-              fieldValue(resolved.sourceNamespace, rowIndex),
-              defaultNamespace,
-              options.namespaceSeparator
-            )
-          : { id: defaultNamespace, labels: [[defaultNamespace, defaultNamespace] as const] };
-        const targetNamespace = options.isLogic
-          ? normalizeNamespace(
-              fieldValue(resolved.targetNamespace, rowIndex),
-              defaultNamespace,
-              options.namespaceSeparator
-            )
-          : { id: defaultNamespace, labels: [[defaultNamespace, defaultNamespace] as const] };
+        const sourceValue = options.isLogic ? fieldValue(resolved.sourceNamespace, rowIndex) : undefined;
+        const targetNsValue = options.isLogic ? fieldValue(resolved.targetNamespace, rowIndex) : undefined;
+        const namespaceValues = options.isLogic ? fieldValue(resolved.routeNamespaces, rowIndex) : undefined;
+        const targetValue = fieldValue(resolved.target, rowIndex);
+        const nodeOnly = targetValue == null || targetValue === '';
+        const invalidArray = Array.isArray(namespaceValues) &&
+          (namespaceValues.length === 0 || !namespaceValues.every(validNamespace) ||
+            (nodeOnly && namespaceValues.length !== 1));
+        if (sourceValue === invalidNamespace || targetNsValue === invalidNamespace || invalidArray) {
+          diagnostics.add(
+            'invalid-path',
+            'warning',
+            'Namespace levels must be contiguous and arrays must match path nodes',
+            { ...context, fieldName: targetNsValue === invalidNamespace ? resolved.targetNamespace?.key : resolved.sourceNamespace?.key }
+          );
+          continue;
+        }
+        const sourceNamespace = normalizeNamespace(sourceValue, defaultNamespace, options.namespaceSeparator);
+        const targetNamespace = normalizeNamespace(targetNsValue, defaultNamespace, options.namespaceSeparator);
         const sourceNamespaceId = sourceNamespace.id;
         const targetNamespaceId = targetNamespace.id;
         for (const [id, label] of [...sourceNamespace.labels, ...targetNamespace.labels]) {
@@ -302,8 +313,7 @@ export async function normalizeGraphSources(
           }
         }
 
-        const targetValue = fieldValue(resolved.target, rowIndex);
-        if (targetValue == null || targetValue === '') {
+        if (nodeOnly) {
           continue;
         }
 
@@ -322,7 +332,6 @@ export async function normalizeGraphSources(
           continue;
         }
 
-        const namespaceValues = options.isLogic ? fieldValue(resolved.routeNamespaces, rowIndex) : undefined;
         let pathNamespaces = Array.isArray(namespaceValues)
           ? namespaceValues.map((value) => normalizeNamespace(value, defaultNamespace, options.namespaceSeparator))
           : undefined;
@@ -331,7 +340,6 @@ export async function normalizeGraphSources(
           (!Array.isArray(namespaceValues) ||
             !pathNamespaces ||
             pathNamespaces.length !== normalizedPath.nodeCount ||
-            !namespaceValues.every((value: unknown) => normalizeId(value) !== undefined) ||
             pathNamespaces[0]?.id !== sourceNamespaceId ||
             pathNamespaces.at(-1)?.id !== targetNamespaceId)
         ) {

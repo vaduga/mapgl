@@ -7,8 +7,8 @@ export interface MarkersOptionalConfig {
   edgeId?: string;
   wrapEdges?: 0 | 1 | 2 | 3;
   isNestEdges?: boolean;
-  vertexA_NS?: string;
-  vertexB_NS?: string;
+  vertexA_NS?: string | string[];
+  vertexB_NS?: string | string[];
   nsSeparator?: string;
   searchProps?: string[];
 }

@@ -51,8 +51,8 @@ describe('graph frame selection and field resolution', () => {
       nodeId: { name: 'source' },
       target: { name: 'target' },
       edgeId: { name: 'edgeId' },
-      sourceNamespace: { name: 'sourceNs' },
-      targetNamespace: { name: 'targetNs' },
+      sourceNamespace: [{ name: 'sourceNs' }],
+      targetNamespace: [{ name: 'targetNs' }],
     });
   });
 

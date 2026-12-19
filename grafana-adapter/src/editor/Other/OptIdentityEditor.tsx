@@ -102,6 +102,15 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
     });
   };
 
+  const bindings = (['A', 'B'] as const)
+    .map((side) => {
+      const key = `vertex${side}_NS` as const;
+      const value = getIdentityOption(options, key);
+      const fields: string[] = Array.isArray(value) ? value : value ? [value] : [];
+      return { side, key, fields, label: `Vertex ${side}` };
+    })
+    .filter(({ side }) => settings.isLogic && (side === 'A' ? options.locField : options.parField));
+
   return (
     <div className={styles.subsection}>
       <CollapsableSection
@@ -157,56 +166,49 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
             </>
           )}
 
-          {settings.isLogic && !!options.locField && (
+          {bindings.length > 0 && (
+            <div className={styles.namespaceHint}>
+              <strong>Namespaces</strong>
+              <div>
+                To nest namespaces (site → rack), select multiple fields or use the layers separator with one field.
+              </div>
+            </div>
+          )}
+          {bindings.map(({ side, key, fields, label }) => (
             <Field
-              label="Vertex A namespace"
-              description="String, or an array with one namespace per path node (including A and B)."
+              key={key}
+              label={label}
+              description={
+                side === 'A'
+                  ? 'If a selected field contains an array in a query row, its entries correspond to nodes in path order.'
+                  : 'Ignored on rows where any selected Vertex A field contains an array.'
+              }
             >
-              <FieldNamePicker
+              <MultiSelect
+                aria-label={`${label} namespace`}
+                options={searchOptions}
+                value={fields}
+                onChange={(selected) =>
+                  updateOption(
+                    key,
+                    selected.map((option) => option.value!)
+                  )
+                }
+                placeholder="Select namespace fields"
+                isClearable
+              />
+            </Field>
+          ))}
+          {bindings.some(({ fields }) => fields.length === 1) && (
+            <Field label="Layers separator">
+              <NsSeparatorEditor
+                value={getIdentityOption(options, 'nsSeparator')}
+                onChange={(value) => updateOption('nsSeparator', value)}
                 context={context}
-                value={getIdentityOption(options, 'vertexA_NS') ?? ''}
-                onChange={(value) => updateOption('vertexA_NS', value)}
-                item={{
-                  settings: {
-                    filter: (field: DataField) => field.type === 'string' || field.type === 'other',
-                    isClearable: true,
-                    noFieldsMessage: 'No string or namespace array fields found',
-                  },
-                  id: 'vertex-a-namespace',
-                  name: 'Vertex A namespace',
-                }}
+                item={item as any}
               />
             </Field>
           )}
-          {settings.isLogic && !!options.parField && (
-            <Field label="Vertex B namespace" description="Used when the Vertex A namespace value is a string; ignored for namespace arrays.">
-              <FieldNamePicker
-                context={context}
-                value={getIdentityOption(options, 'vertexB_NS') ?? ''}
-                onChange={(value) => updateOption('vertexB_NS', value)}
-                item={{
-                  settings: {
-                    filter: (field: DataField) => field.type === 'string',
-                    isClearable: true,
-                    noFieldsMessage: 'No string fields found',
-                  },
-                  id: 'vertex-b-namespace',
-                  name: 'Vertex B namespace',
-                }}
-              />
-            </Field>
-          )}
-          {settings.isLogic &&
-            !!(getIdentityOption(options, 'vertexA_NS') || getIdentityOption(options, 'vertexB_NS')) && (
-              <Field label="Layers separator">
-                <NsSeparatorEditor
-                  value={getIdentityOption(options, 'nsSeparator')}
-                  onChange={(value) => updateOption('nsSeparator', value)}
-                  context={context}
-                  item={item as any}
-                />
-              </Field>
-            )}
 
           {options.type === MARKERS_LAYER_ID && (
             <Field label="Search by">
@@ -235,6 +237,13 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
 };
 
 const getStyles = (theme: GrafanaTheme2) => ({
+  namespaceHint: css({
+    marginBottom: theme.spacing(1),
+    '& > div': {
+      color: theme.colors.text.secondary,
+      fontSize: theme.typography.size.sm,
+    },
+  }),
   subsection: css({
     background: theme.colors.background.secondary,
     border: `1px solid ${theme.colors.border.weak}`,

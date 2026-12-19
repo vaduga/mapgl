@@ -19,8 +19,8 @@ export interface GraphResolvedFrame {
   readonly nodeId: Field;
   readonly target?: Field;
   readonly edgeId?: Field;
-  readonly sourceNamespace?: Field;
-  readonly targetNamespace?: Field;
+  readonly sourceNamespace?: Field[];
+  readonly targetNamespace?: Field[];
   readonly location: GraphResolvedLocation;
 }
 
@@ -99,8 +99,8 @@ export interface GraphFrameOptions extends CoreGraphFrameOptions {
   readonly nodeIdField: string;
   readonly targetField?: string;
   readonly edgeIdField?: string;
-  readonly sourceNamespaceField?: string;
-  readonly targetNamespaceField?: string;
+  readonly sourceNamespaceField?: string | string[];
+  readonly targetNamespaceField?: string | string[];
   readonly namespaceSeparator?: string;
   readonly location?: GraphFrameLocationOptions;
   readonly defaultNamespace?: string;

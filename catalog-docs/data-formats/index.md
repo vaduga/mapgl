@@ -12,9 +12,9 @@ For the panel JSON that selects each field, refer to [saved layer field mappings
 - **Vertex A**: source node ID field. This is the main node identity field.
 - **Vertex B**: target node ID or path definition. If set, Mapgl can generate links.
 - **Edge ID**: optional link identity. Use unique values for separate parallel links. Reuse one value only for consecutive, data source-ordered rows that form a continuous route; each row keeps its user-facing properties on the matching route portion.
-- **Vertex A namespace**: optional source namespace field, or an array field assigning namespaces to every path node, for graph mode.
-- **Vertex B namespace**: optional target namespace for graph mode. It remains active when **Vertex A namespace** is unset; the source then uses the default `external` namespace.
-- **Namespace layers separator**: one- or two-symbol delimiter for nested namespace values. The preset values are `.`, `,`, and `-`; custom values are supported and `.` is selected by default.
+- **Vertex A namespace**: ordered source fields in graph mode. Array values assign levels to each path node.
+- **Vertex B namespace**: ordered target fields in graph mode. It remains active when **Vertex A namespace** is unset; the source then uses the default `external` namespace.
+- **Namespace layers separator**: one- or two-symbol delimiter for single-field namespace values. The preset values are `.`, `,`, and `-`; custom values are supported and `.` is selected by default.
 - **Search by**: uses only the selected fields, or the location name if none are selected.
 - **coordinates**: optional; used for Geo placement.
 

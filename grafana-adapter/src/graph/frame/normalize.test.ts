@@ -59,6 +59,44 @@ function recordRows(result: GraphFrameSnapshot, recordRef: number) {
 }
 
 describe('graph frame normalization', () => {
+  it('combines literal endpoint levels independently and omits trailing blanks', async () => {
+    const frame = testFrame('Racks', {
+      source: ['A', 'B'], target: ['B', null], site: ['a.b', 'a.b'], rack: ['1', null], dest: [null, null],
+    });
+    const result = await normalizeGraphFrames({ data: { series: [frame] }, options: {
+      ...logicOptions, edgeIdField: undefined, sourceNamespaceField: ['site','rack'], targetNamespaceField: ['site','dest'],
+    } });
+    const value = snapshot(result);
+    expect(result.diagnostics).toEqual([]);
+    expect(value.relations.recordCount).toBe(1);
+    expect(value.nodes.map(n => n.namespaceId)).toEqual(['a%2Eb.1','a%2Eb']);
+  });
+
+  it('combines scalar levels with native and JSON arrays across a routed path', async () => {
+    const frame = testFrame('Racks', {
+      source: ['A', 'B', 'C'],
+      target: ['["A",[104,52],"B","C"]', null, null],
+      site: ['a.b', 'a.b', 'a.b'],
+      rack: [['1','2','3'], '2', '3'],
+      slot: ['["x","y",null]', 'y', null],
+    });
+    const result = await normalizeGraphFrames({ data: { series: [frame] }, options: {
+      ...logicOptions, edgeIdField: undefined, sourceNamespaceField: ['site','rack','slot'], targetNamespaceField: ['site'],
+    } });
+    const value = snapshot(result);
+    expect(result.diagnostics).toEqual([]);
+    expect(value.relations.recordCount).toBe(1);
+    expect(value.nodes.map(n => n.namespaceId)).toEqual(['a%2Eb.1.x','a%2Eb.2.y','a%2Eb.3']);
+  });
+
+  it.each([['', 'x'], ['["one","two"]','["x"]']])('reports missing levels or unequal arrays (%s, %s)', async (rack, slot) => {
+    const frame = testFrame('Invalid', {source:['A'], target:['B'], rack:[rack], slot:[slot]});
+    const result = await normalizeGraphFrames({ data: { series: [frame] }, options: {
+      ...logicOptions, edgeIdField: undefined, sourceNamespaceField: ['rack','slot'],
+    } });
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({code:'invalid-path'}));
+  });
+
   it.each([false, true])('counts only node IDs when assigning namespace arrays around coordinates (JSON=%s)', async encoded => {
     const namespaces = ['shop', 'data', 'outside.EU'];
     const frame = testFrame('CoordinatesInGraph', {

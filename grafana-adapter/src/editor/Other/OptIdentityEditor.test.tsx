@@ -6,13 +6,18 @@ import { OptIdentityEditor } from './OptIdentityEditor';
 jest.mock('@grafana/ui', () => ({
   useStyles2: () => ({}),
   CollapsableSection: ({ children }) => <div>{children}</div>,
-  Field: ({ label, children }) => (
+  Field: ({ label, description, children }) => (
     <div>
-      {label}
+      <span>{label}</span>
+      <span>{description}</span>
       {children}
     </div>
   ),
-  MultiSelect: () => null,
+  MultiSelect: ({ 'aria-label': label, options, onChange }) => (
+    <button data-fields={options.map((option) => option.value).join(',')} onClick={() => onChange(options)}>
+      {label}
+    </button>
+  ),
   RadioButtonGroup: () => null,
   InlineSwitch: () => null,
 }));
@@ -51,20 +56,46 @@ it.each([[['shop', 'data']], ['["shop","data"]']])(
     const props = (options: any) =>
       ({
         context: { data: [frame], options, instanceState: { options, onChange } },
-        item: { settings: { isLogic: true, isExtendedEdition: false, getQueryFields: async () => [] } },
+        item: {
+          settings: {
+            isLogic: true,
+            isExtendedEdition: false,
+            getQueryFields: async () => frame.fields.map((field) => ({ value: field.name })),
+          },
+        },
       }) as any;
     const view = render(<OptIdentityEditor {...props(options)} />);
     expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'To nest namespaces (site → rack), select multiple fields or use the layers separator with one field.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Vertex A')).toBeInTheDocument();
+    expect(screen.getByText('Vertex B')).toBeInTheDocument();
+    expect(screen.getByText(/a selected field contains an array in a query row/)).toBeInTheDocument();
+    expect(screen.getByText(/Ignored on rows where any selected Vertex A field contains an array/)).toBeInTheDocument();
     const selector = screen.getByRole('button', { name: 'Vertex A namespace' });
-    expect(selector).toHaveAttribute('data-fields', 'sourceNs,pathNs');
+    await waitFor(() => expect(selector).toHaveAttribute('data-fields', 'sourceNs,pathNs'));
     fireEvent.click(selector);
-    expect(onChange.mock.calls[0][0].optional).toMatchObject({ vertexA_NS: 'pathNs', vertexB_NS: 'targetNs' });
+    expect(onChange.mock.calls[0][0].optional).toMatchObject({
+      vertexA_NS: ['sourceNs', 'pathNs'],
+      vertexB_NS: 'targetNs',
+    });
     view.rerender(<OptIdentityEditor {...props(onChange.mock.calls[0][0])} />);
     expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument();
+    view.rerender(
+      <OptIdentityEditor
+        {...props({ ...options, optional: { vertexA_NS: ['sourceNs', 'pathNs'], vertexB_NS: ['sourceNs', 'pathNs'] } })}
+      />
+    );
+    expect(screen.queryByText('Layers separator')).not.toBeInTheDocument();
     view.rerender(<OptIdentityEditor {...props({ ...options, locField: undefined })} />);
     expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument();
     view.rerender(<OptIdentityEditor {...props({ ...options, parField: undefined })} />);
     expect(screen.queryByRole('button', { name: 'Vertex B namespace' })).not.toBeInTheDocument();
+    view.rerender(<OptIdentityEditor {...props({ ...options, locField: undefined, parField: undefined })} />);
+    expect(screen.queryByText('Namespaces')).not.toBeInTheDocument();
     view.rerender(<OptIdentityEditor {...props(options)} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument());
   }

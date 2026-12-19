@@ -1,13 +1,13 @@
 import type { DataFrame, Field } from '@grafana/data';
 import type { GraphSource, SourceRevision, ValueColumn } from '@vaduga/mapgl-core/data';
-import { parseNamespaceValue } from './namespaceFields';
+import { namespaceColumn } from '@vaduga/mapgl-core/data';
 
 export interface GraphSourceFields {
   readonly nodeId: Field;
   readonly target?: Field;
   readonly edgeId?: Field;
-  readonly sourceNamespace?: Field;
-  readonly targetNamespace?: Field;
+  readonly sourceNamespace?: Field[];
+  readonly targetNamespace?: Field[];
 }
 
 /** Capture mutable JSON-like datasource cells without duplicating row objects. */
@@ -62,10 +62,19 @@ export function bindGraphSource({
     const value = position(rowIndex);
     return value ? Object.freeze([value[0], value[1]] as const) : undefined;
   });
-  const sourceNamespace = fields.sourceNamespace && columns.get(fields.sourceNamespace);
-  const targetNamespace = fields.targetNamespace && columns.get(fields.targetNamespace);
-  const namespaceValues =
-    sourceNamespace && Array.from({ length: frame.length }, (_, row) => parseNamespaceValue(sourceNamespace.get(row)));
+  const sourceNamespace =
+    fields.sourceNamespace &&
+    namespaceColumn(
+      fields.sourceNamespace.map((field) => columns.get(field)!),
+      true
+    );
+  const targetNamespace =
+    fields.targetNamespace &&
+    namespaceColumn(
+      fields.targetNamespace.map((field) => columns.get(field)!),
+      false
+    );
+  const namespaceValues = sourceNamespace && Array.from({ length: frame.length }, (_, row) => sourceNamespace.get(row));
   return Object.freeze({
     revision,
     key: frame.refId ?? frame.name ?? `source-${sourceIndex}`,
