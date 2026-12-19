@@ -6,19 +6,18 @@
   "id": "vaduga-mapgl-panel",
   "info": {
     "keywords": [
+      "nodegraph",
       "node graph",
+      "network topology",
       "network map",
+      "geomap",
       "weathermap",
+      "service graph",
       "service map",
       "dependency graph",
-      "topology",
-      "flowchart",
-      "diagram",
-      "relations",
-      "map",
-      "geomap",
-      "nodegraph",
-      "deckgl"
+      "distributed tracing",
+      "kubernetes",
+      "netbox"
     ],
     "description": "Node Graph and Network Geomap",
     "author": {
