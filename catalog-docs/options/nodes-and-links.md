@@ -40,47 +40,40 @@ field mappings, styles, and LayerSwitcher entry. A link in one layer can target
 a node supplied by another layer because link validation runs after nodes from
 all configured graph layers are collected.
 
-### Location and identity
-
-Under **Optional identity → Namespaces**, use **Vertex A** and **Vertex B** to select namespace fields from the outermost level to the innermost. For example, select `RemoteLocation` and then `VertexANamespace` for A, and `RemoteLocation` and then `VertexBNamespace` for B. A blank rack places a node directly under its location.
-
-For a path, **Vertex A namespace** can contain an array with one namespace per node, including both endpoints. Mapgl ignores **Vertex B namespace** on that row. Compare [scalar and array examples for the same path](../data-formats/identity.md#assign-namespaces-along-a-path).
+### Node and link identity
 
 These fields define how Mapgl builds the topology:
 
-- **Vertex A**: unique node ID.
+- **Vertex A**: source node ID. IDs must be unique within a namespace.
 - **Vertex B**: target node ID or path array. If set, Mapgl draws links.
 - **Edge ID**: optional link identity. Use a unique value for every parallel link that should stay separate. Reuse a value only for consecutive rows that form one continuous route; fields from each row remain available on its displayed route portion.
-- **Vertex A namespace**: optional namespace for source nodes in graph mode.
-- **Vertex B namespace**: optional namespace for target nodes in graph mode. It can be configured independently; an unset source namespace uses `external`.
-- **Namespace layers separator**: one or two symbols used to split nested namespace values. Choose `.`, `,`, or `-`, or enter a custom separator. It appears when either selector has exactly one field and defaults to `.`.
-- Geo mode uses one shared `external` namespace; namespace field selections are ignored there.
-- **Search by**: uses only the selected fields, or the location name if none are selected.
+- **Search by**: uses only the selected fields, or the node ID if none are selected.
 
 Coordinates are not required for graph mode. They are only needed when you want Geo placement instead of auto-layout.
 
+### Namespaces
+
+In **Node Graph ortho**, open **Optional identity → Namespaces**. Use **Vertex A** to group source nodes and **Vertex B** to group targets.
+
+Leave either selector empty to use `external` for that endpoint. Geo mode ignores these settings and puts all nodes in `external`.
+
+- **One field per endpoint.** If the field already contains a namespace such as `site.rack`, use **Layers separator** to split it. Choose `.` (default), `,`, `-`, or a custom separator of one or two characters.
+- **Multiple fields per endpoint.** Select fields from the outermost group to the innermost. Each field supplies one level. To reorder the levels, clear the selection and select the fields again.
+
+You can mix the two approaches. **Layers separator** appears when either selector has exactly one field and applies only to single-field selections.
+
+For example, the Server Racks dashboard connects two racks at one site. Both selectors start with the same site field.
+
+| Under **Namespaces** | Fields in selection order | Values in one row | Result |
+| --- | --- | --- | --- |
+| **Vertex A** | `RemoteLocation`, `VertexANamespace` | `abc1_srv1`, `1-5` | `abc1_srv1.1-5` |
+| **Vertex B** | `RemoteLocation`, `VertexBNamespace` | `abc1_srv1`, `1-1` | `abc1_srv1.1-1` |
+
+For paths that cross groups, a **Vertex A** namespace field can contain [one value per path node](../data-formats/identity.md#assign-namespaces-along-a-path). This overrides the **Vertex B** namespace for that row.
+
 ### Links and paths
 
-For a direct link, set **Vertex B** to the target node ID.
-
-For routed paths, **Vertex B** can contain a path array. Use this when the link should pass through intermediate nodes or coordinate waypoints. Refer to [Vertex B path rules](../data-formats/links-and-routes.md#vertex-b-path-rules) for the accepted values.
-
-Examples:
-
-```text
-# Direct link
-Vertex A=A, Vertex B=B
-
-# One routed graph link
-Vertex A=A, Vertex B=["A", "B", "C"], Edge ID=route-1
-
-# One routed Geo link through a longitude/latitude waypoint
-Vertex A=A, Vertex B=["A", [15, 55], "B"], Edge ID=geo-route-1
-```
-
-If an intermediate node ID does not exist, Mapgl skips that waypoint and keeps
-the route between the remaining valid nodes. Missing source or final target
-nodes still prevent the link from being created.
+Map **Vertex B** to the target ID for direct links or to the full path for routed links. For example, with **Vertex A** set to `A`, use `["A", "B", "C"]` to reach `C` through `B`.
 
 ### Parallel links
 
@@ -88,7 +81,7 @@ Custom integrations can use the edge rendering extension interface to offset par
 
 Use **Edge ID** when the same **Vertex A -> Vertex B** pair can appear more than once and should stay as separate links.
 
-Each parallel link needs its own **Edge ID** value. If repeated rows use the same edge key, Mapgl treats them as the same logical link.
+Each parallel link needs its own **Edge ID** value. Without an explicit ID, repeated links with the same inferred key share the first row’s route and properties.
 
 In the open source panel, parallel edge offset rendering is available in **abstract node graph** mode.
 
@@ -98,26 +91,50 @@ For service dependency graphs and trace-like data, use **Vertex B** as the servi
 
 In the routed node graph, Mapgl places each row’s middle and endpoint labels across the full path supplied by that row, including any intermediate services and cross-namespace fragments.
 
-For example, a trace layer can use:
+For a trace layer, use these mappings.
 
 - **Vertex A**: source service
-- **Vertex B**: service path, such as `["api-gateway", "order-service", "payment-service"]`
+- **Vertex B**: destination service or full service path
 - **Edge ID**: trace branch ID shared by the consecutive span rows for that branch
 - extra fields: duration, status, span IDs, method, cost, or other per-span properties
 
-For example:
+The final row registers the destination node. Leave its remaining fields empty.
 
 ```text
 Vertex A        Vertex B            Edge ID   duration_ms
 api-gateway     payment-service     trace-42  18
 payment-service postgres-primary    trace-42  41
+postgres-primary
 ```
 
-The two rows are adjacent and the second begins where the first ends, so `trace-42` is displayed as one ordered route. Fields such as duration or cost remain available for the matching route portion in the edge tooltip.
+The first two rows are adjacent and the second begins where the first ends, so `trace-42` is displayed as one ordered route. Fields such as duration or cost remain available for the matching route portion in the edge tooltip.
 
 ## Saved layer field mappings
 
-Each path below is relative to the selected **Markers and links** layer at `options.dataLayers[i]` (`type: "markers"`). Field selectors store names from the query result after Grafana transformations. For example, if the column named `src` contains the ID `api`, set `options.dataLayers[i].locField` to `"src"`.
+Each path below is relative to the selected **Markers and links** layer at `options.dataLayers[i]` (`type: "markers"`). Field selectors store names from the query result after Grafana transformations.
+
+For a direct link from `api` in `frontend` to `db` in `backend`, use one string field per endpoint namespace.
+
+| src | dst | src_ns | dst_ns |
+| --- | --- | --- | --- |
+| `api` | `db` | `frontend` | `backend` |
+| `db` | | `backend` | |
+
+The second row registers `db` in the same namespace that the first row targets. The namespace selectors save a single selection as a one-item array. Both `["src_ns"]` and `"src_ns"` read `frontend` on the first row and `backend` on the second.
+
+```json
+{
+  "name": "Services",
+  "type": "markers",
+  "locField": "src",
+  "parField": "dst",
+  "config": {},
+  "optional": {
+    "vertexA_NS": "src_ns",
+    "vertexB_NS": "dst_ns"
+  }
+}
+```
 
 | Layer control | Key on the layer | Saved value |
 | --- | --- | --- |
@@ -125,9 +142,9 @@ Each path below is relative to the selected **Markers and links** layer at `opti
 | Vertex A | `locField` | Source node ID field name. |
 | Vertex B | `parField` | Target ID or path field name. |
 | Edge ID | `optional.edgeId` | Link identity field name. |
-| Namespaces → Vertex A | `optional.vertexA_NS` | Ordered source or path fields, for example `["site","rack"]`. |
-| Namespaces → Vertex B | `optional.vertexB_NS` | Ordered target fields, for example `["site","targetRack"]`. |
-| Namespace layers separator | `optional.nsSeparator` | One- or two-symbol string, default `"."`. |
+| Namespaces → Vertex A | `optional.vertexA_NS` | Source namespace field `"src_ns"` or ordered fields such as `["site","rack"]`. |
+| Namespaces → Vertex B | `optional.vertexB_NS` | Target namespace field `"dst_ns"` or ordered fields such as `["site","targetRack"]`. |
+| Namespaces → Layers separator | `optional.nsSeparator` | One- or two-symbol string, default `"."`. |
 | Search by | `optional.searchProps` | Array of field names, for example `["hostname","site"]`. |
 | Location mode | `location.mode` | `"auto"` for automatic detection or `"coords"` to select coordinate fields. Other modes are `"geojson"`, `"geohash"`, and `"lookup"`. |
 | Longitude, Latitude | `location.longitude`, `location.latitude` | Field names in Coords mode, for example `"lon"` and `"lat"`. |

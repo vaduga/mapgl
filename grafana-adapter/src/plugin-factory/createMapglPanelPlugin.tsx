@@ -229,8 +229,7 @@ export function createMapglPanelPlugin<
           category: ['Other'],
           path: 'common.focusNamespace',
           name: 'Highlight namespace',
-          description:
-            'Full namespace path, or a last segment. Dashboard variables work, e.g. $namespace',
+          description: 'Full namespace path, last segment, or dashboard variable.',
         })
         .addTextInput({
           category: ['Other'],

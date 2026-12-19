@@ -47,7 +47,7 @@ Turn on **Node Groups -> Apply** to use configured group rules.
 
 ### Matching
 
-Each group contains one or more match conditions. A condition can target:
+A group without conditions matches every node. Conditions in a group must all match. A condition can target:
 
 - any query field from your dataframe
 - the special **`thrColor`** field
@@ -85,23 +85,22 @@ For most dashboards, the cleanest setup is:
 1. Use **Node Styles -> Color** with a metric field and Grafana thresholds.
 2. Add node groups that match on **`thrColor`** for severity-aware behavior.
 3. Add extra field matches such as site, role, vendor, or status class when you need more specific icons or sizing.
-4. Only set **group color** when you intentionally want to override threshold color.
+4. Set **group color** when you intentionally want to override threshold color and label the group.
 
 ### Example
 
-Assume:
+Set **Node Styles → Color** to `severity`. Configure Grafana thresholds so that `0` is green, `1` is yellow, and `2` is red. Add two groups with **Node Groups → Apply** enabled.
 
-- node color metric is `severity`
-- Grafana thresholds make `severity=0` green, `1` yellow, `2` red
-- group `Routers` matches `role=router` and sets icon `router`
-- group `Critical` matches `thrColor=red` and sets color `red`
+- **Routers** matches `role=router`. Set the icon to `networking/router` and leave the group color unset.
+- **Critical routers** matches both `role=router` and `thrColor=red`. Set the icon to `networking/router` and the group color to purple.
 
-Result:
+| Node | Icon | Color | Legend group |
+| --- | --- | --- | --- |
+| Healthy router | Router | Green | Automatic green group |
+| Critical router | Router | Purple | Critical routers |
+| Critical non-router | Default | Red | Automatic red group |
 
-- a healthy router gets the **router icon** from `Routers`
-- a critical router gets the **router icon** from `Routers`
-- the same critical router gets the **red color** from `Critical`
-- a non-router critical node still stays **red** because thresholds already resolved it red
+A critical router matches both groups. **Critical routers** takes priority, so it supplies both the icon and the purple legend entry.
 
 ### Node tags
 
@@ -130,7 +129,7 @@ Field-driven line width uses the same endpoint semantics as node size: Min is re
 
 ## Saved style settings
 
-Start at `options.dataLayers[i].config` on the intended **Markers and links** layer. The node style object is `style`, the edge style is `edgeStyle`, and the two arc end styles are `arcStyle.sideA` (source) and `arcStyle.sideB` (target). For example, the middle label's field is `options.dataLayers[i].config.edgeStyle.text.field`.
+Start at `options.dataLayers[i].config` on the intended **Markers and links** layer. The node style object is `style`, the edge style is `edgeStyle`, and the two arc end styles are `arcStyle.sideA` (source) and `arcStyle.sideB` (target). For a field-driven middle label, set `edgeStyle.text` to `{"mode":"field","field":"latency_ms"}`.
 
 | Control | Key within the style object | Saved value |
 | --- | --- | --- |
@@ -153,6 +152,6 @@ For a **node gauge**, set `options.dataLayers[i].config.style.arcs` to an array 
 
 For the gauge geometry, set `barWidthFactor` (0.1 to 1), `segments` (integer, 1 to 100), and `segmentSpacing` (0 to 1) under `options.dataLayers[i].config.style.arcOptions`. The booleans `showThresholds` and `gradient` are in that same object. The Gradient control appears for a single metric section using **From thresholds**.
 
-A section containing only `fixed` draws a solid ring. Set the metric's range and colors in Grafana at `fieldConfig.defaults.min`, `fieldConfig.defaults.max`, `fieldConfig.defaults.color.mode`, and `fieldConfig.defaults.thresholds`, or apply those properties to the metric with a [field override](inspection.md#saved-tooltip-settings).
+A single section containing only `fixed` draws a solid ring. Set the metric's range and colors in Grafana at `fieldConfig.defaults.min`, `fieldConfig.defaults.max`, `fieldConfig.defaults.color.mode`, and `fieldConfig.defaults.thresholds`, or apply those properties to the metric with a [field override](inspection.md#saved-tooltip-settings).
 
 For **Arc styles** on links, set `options.dataLayers[i].config.showStat2` to `true`. Bind the capacity metric at `options.dataLayers[i].config.arcConfig.capacity.field`, or use `{"fixed":1}` as the capacity object for **Calculated**. The height multiplier is `options.dataLayers[i].config.arcConfig.height` (0 to 1). The switch for idle labels and routed animation is `options.common.isShowEdgeLabels`.

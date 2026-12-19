@@ -225,7 +225,7 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
                     selected.map((option) => option.value!)
                   )
                 }
-                placeholder="Location name"
+                placeholder="Node ID"
                 isClearable
               />
             </Field>

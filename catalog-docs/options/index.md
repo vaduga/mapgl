@@ -25,7 +25,7 @@ Fresh panels initialize with one **Markers and links** data layer so its configu
    Use **Node Graph ortho** for automatic graph layout, or choose a map basemap for Geo placement.
 2. Add or select a **Markers and links** data layer.
 3. If the panel receives multiple query frames, use **Data** to choose which frame feeds the layer.
-4. Set **Vertex A** to the field that contains unique node IDs.
+4. Set **Vertex A** to the field that identifies nodes within each namespace.
 5. For Geo mode, make sure the layer has usable location fields.
    Coordinates are not required in graph mode.
 6. Set **Vertex B** when rows should create links.
@@ -55,7 +55,7 @@ These paths start at the panel object.
 - Start with one **Markers and links** layer and get **Vertex A** and **Vertex B** working first.
 - Use native Grafana thresholds for the base severity model.
 - Use groups mainly for icon and size escalation.
-- Add group color overrides where threshold color is not enough, and to make node group labeled in the legend
+- Set a group color to override the threshold color and show the group label in the legend.
 - Use unique **Edge ID** values for parallel links.
 - If group results look unexpected, check whether multiple groups match the same node. Mixed icon/color outcomes are valid behavior in Mapgl.
 

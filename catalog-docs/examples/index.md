@@ -20,7 +20,7 @@ Mapgl draws two nodes connected by one link. For a new panel receiving that tabl
 {
   "type": "vaduga-mapgl-panel",
   "options": {
-    "basemap": { "name": "Basemap", "type": "blank" },
+    "basemap": { "name": "Basemap", "type": "blank", "config": {} },
     "view": { "id": "fit", "allLayers": true, "zoom": 15 },
     "dataLayers": [
       {
@@ -29,6 +29,7 @@ Mapgl draws two nodes connected by one link. For a new panel receiving that tabl
         "query": { "id": "byRefId", "options": "A" },
         "locField": "src",
         "parField": "dst",
+        "location": { "mode": "auto" },
         "config": {}
       }
     ]
@@ -38,97 +39,39 @@ Mapgl draws two nodes connected by one link. For a new panel receiving that tabl
 
 ## Parallel and multi-hop links
 
-Configure **Vertex A** as `src`, **Vertex B** as `path`, and **Edge ID** as `edge_id`. Each node also needs its own row. The link rows are:
+Map **Vertex A** to `src`, **Vertex B** to `path`, and **Edge ID** to `edge_id`. The table shows JSON array strings in the path column. Leave the last two rows' path and edge ID cells empty to register the destination nodes without outgoing links.
 
 | src | path | edge_id |
 | --- | --- | --- |
-| client | [client, gateway] | primary |
-| client | [client, gateway] | backup |
-| client | [client, gateway, service, database] | request |
-| gateway | [gateway, service] | upstream |
-| service | [service, metrics] | telemetry |
+| client | `["client","gateway"]` | primary |
+| client | `["client","gateway"]` | backup |
+| client | `["client","gateway","service","database"]` | request |
+| gateway | `["gateway","service"]` | upstream |
+| service | `["service","metrics"]` | telemetry |
+| database | | |
+| metrics | | |
 
-## More input examples
+Mapgl creates five nodes and five logical links. The first two links share endpoints but have distinct IDs. The `request` link passes through two intermediate nodes.
 
-### Example: threshold-driven group match
+## Duplicate nodes and repeated links
 
-Record:
+Use the following rows with **Vertex A** set to `src` and **Vertex B** set to `dst`.
 
-```text
-Vertex A=node-1, severity=2, role=router
+```csv
+src,dst,label,port,bandwidth
+A,B,Core,xe-0/0/0,10G
+A,B,Changed,xe-0/0/1,100G
+B,,Access,,
 ```
 
-Config:
+Both rows for `A` describe one node. Its label field keeps the first value, `Core`. The **Edge ID** setting determines how many links appear.
 
-- **Node Styles -> Color** uses `severity`
-- Grafana thresholds resolve `severity=2` to red
-- Group `Routers` matches `role=router` and sets icon `router`
-- Group `Critical` matches `thrColor=red` and sets color `red`
+| Edge ID setting | Result |
+| --- | --- |
+| Unset | One `A-B` link with the first row's bandwidth, `10G`. |
+| `port` | Two parallel links, one at `10G` and one at `100G`. |
 
-Result:
-
-- node icon comes from `Routers`
-- node color comes from `Critical`
-
-If you configure only the router icon, the router stays in its threshold color group in the legend. Set a color on `Routers` to show that group label instead. To use its color for outgoing links too, select `severity` under **Edge Styles → Color**.
-
-### Example: duplicate node
-
-Records:
-
-```text
-1. Vertex A=node-1, role=router, label=Core
-2. Vertex A=node-1, role=switch, label=Changed
-```
-
-Result:
-
-- one node is created
-- node properties come from record `1`
-- record `2` can still create a link if it has **Vertex B**
-
-### Example: repeated link without `Edge ID`
-
-Records:
-
-```text
-1. Vertex A=A, Vertex B=B, bandwidth=10G
-2. Vertex A=A, Vertex B=B, bandwidth=100G
-```
-
-Result:
-
-- one logical link is created
-- link properties come from record `1`
-
-### Example: repeated link with unique `Edge ID`
-
-Records:
-
-```text
-1. Vertex A=A, Vertex B=B, Edge ID=xe-0/0/0, bandwidth=10G
-2. Vertex A=A, Vertex B=B, Edge ID=xe-0/0/1, bandwidth=100G
-```
-
-Result:
-
-- two parallel links are created
-- each link keeps properties from its own record
-
-### Example: repeated `Edge ID`
-
-Records:
-
-```text
-1. Vertex A=A, Vertex B=B, Edge ID=xe-0/0/0, bandwidth=10G
-2. Vertex A=A, Vertex B=B, Edge ID=xe-0/0/0, bandwidth=100G
-```
-
-Result:
-
-- one logical link is created
-- link properties come from record `1`
-
+Reuse an explicit ID only for consecutive rows that connect end-to-start. Two parallel links from A to B do not form a continuous route.
 
 For a complete dashboard, follow [Network map cards](network-map-cards.md).
 
@@ -143,4 +86,4 @@ The links below open dashboard JSON files on GitHub. To view a rendered dashboar
 - Place nodes on a geographic map and combine map layers. [Mapgl Geo view (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_all_layers_geo.json)
 - Explore multi-hop routes and namespaces. [Mapgl Node Graph (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_node_graph.json)
 - Build a service graph. [Mapgl Service graph (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_service_graph.json)
-- Explore a topology with multiple rack namespaces and multi-hop links. [Mapgl Server racks (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_server_racks.json)
+- Combine site and rack fields to nest namespaces. [Mapgl Server racks (JSON)](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_server_racks.json)

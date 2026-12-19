@@ -12,10 +12,8 @@ For the panel JSON that selects each field, refer to [saved layer field mappings
 - **Vertex A**: source node ID field. This is the main node identity field.
 - **Vertex B**: target node ID or path definition. If set, Mapgl can generate links.
 - **Edge ID**: optional link identity. Use unique values for separate parallel links. Reuse one value only for consecutive, data source-ordered rows that form a continuous route; each row keeps its user-facing properties on the matching route portion.
-- **Vertex A namespace**: ordered source fields in graph mode. Array values assign levels to each path node.
-- **Vertex B namespace**: ordered target fields in graph mode. It remains active when **Vertex A namespace** is unset; the source then uses the default `external` namespace.
-- **Namespace layers separator**: one- or two-symbol delimiter for single-field namespace values. The preset values are `.`, `,`, and `-`; custom values are supported and `.` is selected by default.
-- **Search by**: uses only the selected fields, or the location name if none are selected.
+- **Namespaces**: optional graph fields that group nodes. Field order determines nesting depth. Array values in a source field assign groups along a path.
+- **Search by**: uses only the selected fields, or the node ID if none are selected.
 - **coordinates**: optional; used for Geo placement.
 
 ## Dataframe model
@@ -31,8 +29,7 @@ For the panel JSON that selects each field, refer to [saved layer field mappings
 ## Dataframe contract
 
 - The optional layer **Data** setting selects the input frame before topology data is read.
-- Every non-empty **Vertex A** value identifies a node in its source namespace.
-- Repeated node IDs refer to the same node. The first row that introduces a node supplies its node properties, but later rows may still define links.
+- Each non-empty **Vertex A** value identifies a node within its namespace. Later rows for the same node can add links.
 - A non-empty **Vertex B** defines either a direct target or a route from the row's **Vertex A**.
 - Source and final target nodes must resolve after all configured graph layers have supplied their nodes.
 - Without a non-empty **Edge ID**, link identity defaults to `source-finalTarget`.

@@ -39,7 +39,7 @@ A group icon takes the place of the gauge value. Hide **Icon** in the layer swit
 - Users do not add a dataframe column named `thrColor`.
 - `thrColor` is derived from the current node color result.
 - If **Node Styles -> Color** uses a metric field, `thrColor` usually comes from native Grafana thresholds for that field.
-- If **Node Styles -> Color** is fixed, the fixed color becomes the starting color.
+- Use a field-driven node color for threshold matches.
 
 ## Node groups
 
@@ -153,20 +153,31 @@ Use:
 
 ## Saved node groups
 
-On the selected markers layer, **Apply** is `options.dataLayers[i].config.style.useGroups` (boolean). **Tags** is `options.dataLayers[i].config.tags` (the name of the field containing the tags). User-created groups are objects in `options.dataLayers[i].config.groups`. This example is one group object:
+Merge this fragment into `options.dataLayers[i].config` on a **Markers and links** layer. The query needs a string field named `role` and a numeric field named `severity`. Set the Grafana color scheme for `severity` to **From thresholds** with green as the base, yellow at `1`, and red at `2`.
 
 ```json
 {
-  "label": "Critical routers",
-  "iconName": "networking/server",
-  "color": "red",
-  "svgTintMode": "markup",
-  "overrides": [
-    { "name": "role", "type": "string", "value": "router" },
-    { "name": "thrColor", "type": "enum", "value": ["red"] }
+  "style": { "useGroups": true, "color": { "field": "severity" } },
+  "groups": [
+    {
+      "label": "Routers",
+      "iconName": "networking/router",
+      "overrides": [{ "name": "role", "type": "string", "value": "router" }]
+    },
+    {
+      "label": "Critical routers",
+      "iconName": "networking/router",
+      "color": "purple",
+      "overrides": [
+        { "name": "role", "type": "string", "value": "router" },
+        { "name": "thrColor", "type": "enum", "value": ["red"] }
+      ]
+    }
   ]
 }
 ```
+
+**Apply** maps to `style.useGroups`. If you also use **Tags**, set `tags` alongside `groups` to the name of the field containing the tags.
 
 | Group control | Key on the group object | Saved value |
 | --- | --- | --- |
@@ -174,4 +185,4 @@ On the selected markers layer, **Apply** is `options.dataLayers[i].config.style.
 | Fixed node size, line width | `size`, `width` | Numbers. |
 | Dashed edge line | `isDashed` | Boolean. |
 | Icon render mode | `svgTintMode` | `"none"`, `"markup"`, or `"canvasTint"`. |
-| Match conditions | `overrides` | Array. Each condition stores the field name, field type and match value. For string and number fields, enter a comma-separated string. For `thrColor`, use an array of color names. |
+| Match conditions | `overrides` | Array. Each condition stores the field name, field type and match value. For string and number fields, enter a comma-separated string. For `thrColor`, use an array of threshold color names. |

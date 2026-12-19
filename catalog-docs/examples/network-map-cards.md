@@ -8,30 +8,39 @@ Use **Node Graph ortho** to draw a Kubernetes-style network map. ELK lays out no
 
 ![Network map with node cards (demo data)](../img/network-map-cards.webp)
 
-The [demo dashboard JSON](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_network_cards.json) uses TestData CSV. It has the same seven frames a Prometheus-backed map returns.
+The [demo dashboard JSON](https://github.com/vaduga/mapgl/blob/main/provisioning/dashboards/mapgl_network_cards.json) uses TestData CSV. To reproduce it with another data source, return the seven frames below.
 
 ## Data shape
 
-One `merge` transformation joins the frames. Node rows come first: a node takes its values
-from its first row.
+Run **Merge series/tables** with frame C first so each node gets its properties from its node row. The dashboard then uses **Organize fields by name** for display labels. The saved mappings below use the original field names.
 
 | Frame | Rows | Fields |
 |---|---|---|
-| C | one per node | `src_id`, `src_label`, `src_kind` (group), `src_box` (namespace box; `.` nests, as in `outside.EU`), value |
-| A | one per line | `src_id`, `dst_id`, `edge_id`, `src_box`, `dst_box`, bit/s (line width) |
-| B | one per line | same keys, deny count (line colour and middle badge) |
-| D / E | one per line | same keys, what the source / destination sent (sideA / sideB text) |
-| F / G | one per node | `src_id`, what the node sent / received (card text) |
+| C | one per node | `src_id`, `src_label`, `src_kind` (group), `src_box` (namespace), `src_namespace`, `src_zone`, `Value #C` (node total) |
+| A | one per line | `src_id`, `dst_id`, `edge_id`, `src_box`, `dst_box`, `Value #A` in bit/s (line width) |
+| B | one per line | same keys as A, `Value #B` (deny count for line color and middle label) |
+| D / E | one per line | same keys as A, `Value #D` (sent by source) or `Value #E` (sent by destination) |
+| F / G | one per node | `src_id`, `Value #F` (sent) or `Value #G` (received) |
 
-F and G rows carry only `src_id`, so merge adds them to the node's row. Return them only for
-nodes in C, or merge makes a new node for each extra row.
+Frames F and G share only `src_id` with C. Use globally unique source IDs in this example and return metrics only for nodes in C.
 
 ## Configure the panel
 
-Use the [layout paths](../options/layout.md#saved-layout-options), [layer field mappings](../options/nodes-and-links.md#saved-layer-field-mappings), and [style settings](../options/styles.md#saved-style-settings) when editing the dashboard JSON.
-
 1. Under **Basemap layer**, choose **Node Graph ortho**. For the arrangement shown above, select **ELK**, left-to-right layout, **Rectilinear** routing and **Node cards**.
-2. In **Markers and links**, map **Vertex A** to `src_id`, **Vertex B** to `dst_id` and **Edge ID** to `edge_id`. Map the two namespace fields to `src_box` and `dst_box`. The dot separator nests boxes such as `outside.EU`.
-3. In **Node Styles**, select **Template** for the text. The editor is single-line and sanitizes newline characters. To create a two-line card label, set `options.dataLayers[i].config.style.text.fixed` directly in the saved dashboard JSON, with `\n` between the lines, for example `${src_label}\n↑ ${Value #F}  ↓ ${Value #G}`. Within the same layer’s `config`, edge label templates use `edgeStyle.text.fixed` or `arcStyle.sideA.text.fixed` / `sideB.text.fixed`. Set the traffic fields’ units in Grafana so each card displays formatted rates.
-4. In **Edge Styles**, select Forward arrows, size by `Value #A`, and use the deny count (`Value #B`) for color and the middle label. In **Arc styles**, use `Value #D` for the source label and `Value #E` for the target label.
-5. Enable routed links in the layer switcher and focus a link to read its labels. To show them before selection, enable **Edge labels and animation always on**.
+2. In **Markers and links**, map **Vertex A** to `src_id`, **Vertex B** to `dst_id` and **Edge ID** to `edge_id`. Under **Optional identity → Namespaces**, set **Vertex A** to `src_box` and **Vertex B** to `dst_box`. Keep **Layers separator** at `.` so `outside.EU` places `EU` inside `outside`.
+3. In **Node Styles**, add `Value #C` as the single arc section for the gauge. Set **Text label** to **Template**. Set the traffic fields to bits per second in Grafana.
+4. In **Edge Styles**, select **Forward**, size by `Value #A`, and use `Value #B` for color and the middle label. Enable **Arc styles**. Set the **Side A** text field to `Value #D` and **Side B** to `Value #E`.
+5. Enable **Routed** in the layer switcher. To show labels before selecting a link, enable **Edge labels and animation always on**.
+
+### Two-line card label
+
+The text editor uses a single line. To put the traffic metrics below the node name, merge this fragment into `options.dataLayers[i].config.style` in the dashboard JSON.
+
+```json
+{
+  "text": {
+    "mode": "template",
+    "fixed": "${src_label}\n↑ ${Value #F}  ↓ ${Value #G}"
+  }
+}
+```
