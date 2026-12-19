@@ -1,15 +1,15 @@
 # Changelog Mapgl
 
 ## 2.13.8
-- build nested namespaces for Vertex A and Vertex B by selecting fields in order, from outermost to innermost. Single field option with layers separator remains default.
+- build nested namespaces by selecting fields in outermost to innermost order. Single field option with layers separator remains.
 
 ## 2.13.7
-- Combine widgets: LayerSwitcher with NodeSearch, and Compass with Fullscreen.
+- combine widgets: LayerSwitcher with NodeSearch; Compass with Fullscreen.
 
 ## 2.13.6
 - fix(Grafana Pages): unlock SVG icons render without a fetch(data:) call prohibited by Pages CSP.
-- fix(ResourcePicker): restore bundled SVG previews, keep custom SVG previews sanitized. Show complete icon names.
-- fix: each row’s path supplies its own middle and endpoint label positions, including when that path spans several hops or namespaces.
+- fix(ResourcePicker): restore bundled SVG previews. Show complete icon names.
+- fix(labels): calculate label positions relative to full path in each row, across all hops and namespaces.
 - highlight a namespace via the layer switcher widget.
 
 ## 2.13.5
