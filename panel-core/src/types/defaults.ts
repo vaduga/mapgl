@@ -88,9 +88,7 @@ export const FIXED_COLOR_LABEL = 'fixed';
 
 export const NS_SEPARATOR = '.';
 export const NS_PADDING = 25;
-export const EDIT_STORAGE_NS_PREFIX = 'mapgl';
-export const EDIT_STORAGE_LOGIC_NAMESPACES = 'xy-namespaces';
-export const CMN_NAMESPACE_PREFIX = 'cmn';
+export const DEFAULT_SCOPE = 'def';
 export const CMN_NAMESPACE = 'external';
 
 export const MOC_LOC_FIELD = 'source';

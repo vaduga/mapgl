@@ -51,7 +51,7 @@ export interface Options {
 
   /// my custom options
   common: {
-    nsPrefix?: string;
+    scope?: string;
     jitterPoints?: boolean;
     locLabelName?: string;
     isShowLegend?: boolean;

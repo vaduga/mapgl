@@ -93,7 +93,7 @@ export type RuntimeUpdateEvent =
   | {
       type: 'edit.record.changed';
       operation: 'insert' | 'update';
-      collection: 'edges';
+      collection: 'shifts';
       namespace: string;
       document: unknown;
     }
