@@ -209,7 +209,7 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
             )}
 
           {options.type === MARKERS_LAYER_ID && (
-            <Field label="Search by" description="Extra fields">
+            <Field label="Search by">
               <MultiSelect
                 options={searchOptions}
                 value={
@@ -223,7 +223,7 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
                     selected.map((option) => option.value!)
                   )
                 }
-                placeholder="Search by location name"
+                placeholder="Location name"
                 isClearable
               />
             </Field>

@@ -15,7 +15,7 @@ For the panel JSON that selects each field, refer to [saved layer field mappings
 - **Vertex A namespace**: optional source namespace field, or an array field assigning namespaces to every path node, for graph mode.
 - **Vertex B namespace**: optional target namespace for graph mode. It remains active when **Vertex A namespace** is unset; the source then uses the default `external` namespace.
 - **Namespace layers separator**: one- or two-symbol delimiter for nested namespace values. The preset values are `.`, `,`, and `-`; custom values are supported and `.` is selected by default.
-- **Search by**: extra fields exposed to panel search.
+- **Search by**: uses only the selected fields, or the location name if none are selected.
 - **coordinates**: optional; used for Geo placement.
 
 ## Dataframe model

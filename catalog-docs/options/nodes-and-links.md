@@ -53,7 +53,7 @@ These fields define how Mapgl builds the topology:
 - **Vertex B namespace**: optional namespace for target nodes in graph mode. It can be configured independently; an unset source namespace uses `external`.
 - **Namespace layers separator**: one or two symbols used to split nested namespace values. Choose `.`, `,`, or `-`, or enter a custom separator. It appears when either namespace field is configured and defaults to `.`.
 - Geo mode uses one shared `external` namespace; namespace field selections are ignored there.
-- **Search by**: extra fields included in the panel search text.
+- **Search by**: uses only the selected fields, or the location name if none are selected.
 
 Coordinates are not required for graph mode. They are only needed when you want Geo placement instead of auto-layout.
 

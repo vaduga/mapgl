@@ -60,21 +60,24 @@ const ReactSelectSearch: FC<MapRefProps> = ({
       const layer: any =
         dataLayers?.length && dataLayers.find((el) => el.type === colTypes.Markers && el.name === layerName);
       const searchProps = layer?.optional?.searchProps ?? layer?.searchProperties;
-      const frame: DataFrame | undefined = frameRefId
-        ? (data.series.find((el) => el.refId === frameRefId || el.name === frameRefId) ?? data.series[0])
-        : data.series[0];
+      let searchValue = locName;
+      if (searchProps?.length) {
+        const frame: DataFrame | undefined = frameRefId
+          ? (data.series.find((el) => el.refId === frameRefId || el.name === frameRefId) ?? data.series[0])
+          : data.series[0];
+        searchValue = searchProps
+          .map((field: string) => frame?.fields.find((f) => f.name === field)?.values[rowIndex])
+          .filter((value: unknown) => value != null && String(value).trim())
+          .join(' ')
+          .trim();
+        if (!searchValue) {
+          continue;
+        }
+      }
 
-      const paneProps = searchProps?.length ? searchProps : [];
-      const nameComposite = paneProps
-        .map((field) => {
-          return frame?.fields?.find((f) => f.name === field)?.values[rowIndex];
-        })
-        .join(' ');
-
-      const searchValue = `${locName} ${nameComposite}`.trim();
       selectOptions.push({
         label: searchValue,
-        value: searchValue,
+        value: JSON.stringify([currentGraph.id, locName]),
         graphId: currentGraph.id,
         nodeId: locName,
       });
@@ -92,9 +95,7 @@ const ReactSelectSearch: FC<MapRefProps> = ({
 
   const placeholderText = `Search: ${selectOptions.length}`;
   const selectedId = isMainLocSearch ? getSelectedNode?.id : undefined;
-  const selectedOption = selectedId
-    ? { value: selectOptions.find((option) => option.nodeId === selectedId)?.value ?? selectedId, label: selectedId }
-    : undefined;
+  const selectedOption = selectedId ? selectOptions.find((option) => option.nodeId === selectedId) : undefined;
 
   return (
     <div className={s.select}>
