@@ -122,7 +122,7 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
       >
         <div className={styles.body}>
           {!!options.parField && (
-            <Field label="Edge ID" description="Used for parallel edges or as trace ID">
+            <Field label="Edge ID" description="Distinguish links between the same nodes or identify a trace.">
               <FieldNamePicker
                 context={context}
                 value={getIdentityOption(options, 'edgeId') ?? ''}
@@ -169,21 +169,21 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
           {bindings.length > 0 && (
             <div className={styles.namespaceHint}>
               <strong>Namespaces</strong>
-              <div>
-                To nest namespaces (site → rack), select multiple fields or use the layers separator with one field.
-              </div>
+              <div>Group nodes into subgraphs.</div>
+              <details>
+                <summary>How to nest namespaces</summary>
+                <ul>
+                  <li>Select fields from outermost to innermost;</li>
+                  <li>Select a single field for A or B and choose a levels separator symbol.</li>
+                </ul>
+                <div>
+                  If any A field contains an array, its values match nodes in path order. B is ignored for that row.
+                </div>
+              </details>
             </div>
           )}
-          {bindings.map(({ side, key, fields, label }) => (
-            <Field
-              key={key}
-              label={label}
-              description={
-                side === 'A'
-                  ? 'If a selected field contains an array in a query row, its entries correspond to nodes in path order.'
-                  : 'Ignored on rows where any selected Vertex A field contains an array.'
-              }
-            >
+          {bindings.map(({ key, fields, label }) => (
+            <Field key={key} label={label}>
               <MultiSelect
                 aria-label={`${label} namespace`}
                 options={searchOptions}
@@ -200,7 +200,7 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
             </Field>
           ))}
           {bindings.some(({ fields }) => fields.length === 1) && (
-            <Field label="Layers separator">
+            <Field label="Namespace separator">
               <NsSeparatorEditor
                 value={getIdentityOption(options, 'nsSeparator')}
                 onChange={(value) => updateOption('nsSeparator', value)}
@@ -239,15 +239,18 @@ export const OptIdentityEditor = ({ context, item }: Props) => {
 const getStyles = (theme: GrafanaTheme2) => ({
   namespaceHint: css({
     marginBottom: theme.spacing(1),
-    '& > div': {
+    fontSize: theme.typography.size.sm,
+    '& > div, details': {
       color: theme.colors.text.secondary,
-      fontSize: theme.typography.size.sm,
+    },
+    summary: { cursor: 'pointer' },
+    'details > ul': { margin: theme.spacing(0.5, 0), paddingLeft: theme.spacing(2) },
+    'details > div': {
+      marginTop: theme.spacing(0.5),
     },
   }),
   subsection: css({
-    background: theme.colors.background.secondary,
     border: `1px solid ${theme.colors.border.weak}`,
-    borderLeft: `3px solid ${theme.colors.secondary.main}`,
     borderRadius: theme.shape.radius.default,
     marginBottom: theme.spacing(1),
     padding: theme.spacing(1),

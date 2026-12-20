@@ -66,15 +66,14 @@ it.each([[['shop', 'data']], ['["shop","data"]']])(
       }) as any;
     const view = render(<OptIdentityEditor {...props(options)} />);
     expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'To nest namespaces (site → rack), select multiple fields or use the layers separator with one field.'
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByText('Vertex A')).toBeInTheDocument();
-    expect(screen.getByText('Vertex B')).toBeInTheDocument();
-    expect(screen.getByText(/a selected field contains an array in a query row/)).toBeInTheDocument();
-    expect(screen.getByText(/Ignored on rows where any selected Vertex A field contains an array/)).toBeInTheDocument();
+    expect(screen.getByText('Namespace separator')).toBeInTheDocument();
+    expect(screen.getByText('Group nodes into subgraphs.')).toBeVisible();
+    const help = screen.getByText(/How to nest namespaces/);
+    expect(help.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(help);
+    expect(screen.getByText(/outermost to innermost/)).toBeVisible();
+    expect(screen.getByText(/single field for A or B and choose a levels separator symbol/)).toBeVisible();
+    expect(screen.getByText(/B is ignored for that row/)).toBeVisible();
     const selector = screen.getByRole('button', { name: 'Vertex A namespace' });
     await waitFor(() => expect(selector).toHaveAttribute('data-fields', 'sourceNs,pathNs'));
     fireEvent.click(selector);
@@ -84,12 +83,13 @@ it.each([[['shop', 'data']], ['["shop","data"]']])(
     });
     view.rerender(<OptIdentityEditor {...props(onChange.mock.calls[0][0])} />);
     expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument();
+    expect(screen.getByText('Namespace separator')).toBeInTheDocument();
     view.rerender(
       <OptIdentityEditor
         {...props({ ...options, optional: { vertexA_NS: ['sourceNs', 'pathNs'], vertexB_NS: ['sourceNs', 'pathNs'] } })}
       />
     );
-    expect(screen.queryByText('Layers separator')).not.toBeInTheDocument();
+    expect(screen.queryByText('Namespace separator')).not.toBeInTheDocument();
     view.rerender(<OptIdentityEditor {...props({ ...options, locField: undefined })} />);
     expect(screen.getByRole('button', { name: 'Vertex B namespace' })).toBeInTheDocument();
     view.rerender(<OptIdentityEditor {...props({ ...options, parField: undefined })} />);
