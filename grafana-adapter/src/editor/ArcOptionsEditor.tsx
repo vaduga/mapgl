@@ -87,7 +87,7 @@ export const buildArcOptionsUpdate = <TOptions extends object, K extends keyof A
 export const ArcOptionsEditor = ({ value, onChange, context }: ArcOptionsEditorProps) => {
   const styles = useStyles2(getStyles);
   const theme = useTheme2();
-  const [arcSectionsOpen, setArcSectionsOpen] = React.useState(true);
+  const [arcSectionsOpen, setArcSectionsOpen] = React.useState(false);
   const layerOptions = (context.instanceState as any)?.options as Record<string, any> | undefined;
   const configuredStyle = layerOptions?.config?.style as StyleConfig | undefined;
   const arcs = value ?? configuredStyle?.arcs ?? [];

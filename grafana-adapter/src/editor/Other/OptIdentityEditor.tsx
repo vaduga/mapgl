@@ -53,7 +53,7 @@ const getIdentityOption = (options: Record<string, any>, key: IdentityKey) => {
 
 export const OptIdentityEditor = ({ context, item }: Props) => {
   const styles = useStyles2(getStyles);
-  const [sectionOpen, setSectionOpen] = useState(true);
+  const [sectionOpen, setSectionOpen] = useState(false);
   const [searchOptions, setSearchOptions] = useState<Array<{ label: string; value: string }>>([]);
   const layerOptions = (context.instanceState as any)?.options as Record<string, any> | undefined;
   const options = layerOptions ?? context.options ?? {};
