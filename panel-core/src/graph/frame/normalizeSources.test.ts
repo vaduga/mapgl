@@ -40,7 +40,7 @@ describe('neutral source normalization', () => {
       const built = buildGraphFromSnapshot(snapshot);
       if (!built.ok) {throw new Error('build failed');}
       expect(snapshot.diagnostics).toEqual([]);
-      expect([...built.value.edgeIndex.getRecordVertexView(0)].map((ref) => snapshot.nodes[ref].key)).toEqual([
+      expect(snapshot.relations.materializeRecordRoute(0, (ref) => snapshot.nodes[ref].key)).toEqual([
         JSON.stringify(['Entry', 'A']),
         JSON.stringify(['Entry', 'B']),
         JSON.stringify(['Store', 'C']),
@@ -85,7 +85,6 @@ describe('neutral source normalization', () => {
     expect(snapshot.diagnostics).toEqual([]);
     const built = buildGraphFromSnapshot(snapshot);
     if (!built.ok) {throw new Error('build failed');}
-    expect([...built.value.edgeIndex.getRecordVertexView(0)]).toEqual([0, 1, 2, 3]);
     expect(built.value.edgeIndex.edgeCount).toBe(3);
     const request = createLayoutRequest({ graph: built.value.graph, positionsLength: snapshot.positions.length });
     const laidOut = getLayoutResult(request);

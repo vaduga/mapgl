@@ -43,7 +43,6 @@ it('renders and highlights a multi-hop relation with endpoint arrows and one adj
     ['route-1', 'start'],
     ['route-1--1', 'end'],
   ]);
-  expect(graph.edgeIndex.getRecordVertexView(0)).toEqual(Int32Array.of(0, 1, 2));
   edges.forEach((edge, edgeRef) => {
     expect(graph.edgeIndex.getEdge(edgeRef)).toBe(edge);
     expect(edge.data).toMatchObject({ edgeRef, recordRef: 0, unitRef: graph.edgeIndex.getEdgeUnitRef(edgeRef) });

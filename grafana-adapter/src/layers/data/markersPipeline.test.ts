@@ -233,7 +233,6 @@ describe('markers graph pipeline adapter', () => {
     ]);
     expect(result.value.visual.state.edgeUnits[0]!.feature.layerName).toBe('linked nodes');
     expect(result.value.visual.state.featureSources.map(({ features }) => features.length)).toEqual([2, 1]);
-    expect(result.value.graph.state.edgeIndex.getRecordLayerIndex(0)).toBe(4);
   });
 
   it('resolves geographic edges whose targets are supplied by another active graph layer', async () => {

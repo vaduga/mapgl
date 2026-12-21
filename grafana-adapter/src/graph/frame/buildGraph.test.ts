@@ -136,25 +136,8 @@ describe('snapshot to graph state builder', () => {
   it('builds routed units and GraphEdgeIndex entries from logical edges', async () => {
     const fixtures = createGraphCompatibilityFixtures();
     const snapshot = await normalize(fixtures.explicitUnits);
-    const state = success(buildGraphFromSnapshot(snapshot, { layerIndex: 3, relationMetadata: { value: 2 } }));
+    const state = success(buildGraphFromSnapshot(snapshot));
 
-    expect(
-      Array.from({ length: state.edgeIndex.recordCount }, (_, ref) => [...state.edgeIndex.getRecordVertexView(ref)])
-    ).toEqual([
-      [0, 1, 2],
-      [0, 1],
-      [0, 1],
-    ]);
-    expect(
-      Array.from({ length: state.edgeIndex.recordCount }, (_, ref) => [
-        state.edgeIndex.getRecordLayerIndex(ref),
-        state.edgeIndex.getRecordMetadata(ref)?.value,
-      ])
-    ).toEqual([
-      [3, 2],
-      [3, 2],
-      [3, 2],
-    ]);
     expect(
       Array.from({ length: state.edgeIndex.recordCount }, (_, ref) => {
         const [start, end] = state.edgeIndex.getRecordRange(ref);
@@ -176,9 +159,9 @@ describe('snapshot to graph state builder', () => {
       primaryRow: snapshot.nodes[0].primaryRow,
       rows: snapshot.nodes[0].rows,
     });
-    expect(state.edgeIndex.getRecordEdge(0, 0)!.data).not.toHaveProperty('graphFrame');
-    expect(state.edgeIndex.getRecordEdge(0, 0)!.data).not.toHaveProperty('edge_id');
-    expect(state.edgeIndex.getRecordEdge(0, 0)!.data).not.toHaveProperty('segmentRef');
+    expect(state.edgeIndex.getFirstRecordEdge(0)!.data).not.toHaveProperty('graphFrame');
+    expect(state.edgeIndex.getFirstRecordEdge(0)!.data).not.toHaveProperty('edge_id');
+    expect(state.edgeIndex.getFirstRecordEdge(0)!.data).not.toHaveProperty('segmentRef');
     expect(state.edgeIndex.getEdgeUnitRef(state.edgeIndex.getRecordRange(0)[0] + 1)).toBe(unitStart + 1);
   });
 

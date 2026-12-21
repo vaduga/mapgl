@@ -161,7 +161,7 @@ describe('graph frame interaction identity', () => {
   it('preserves a flat edge reference on adjacent edge records', async () => {
     const fixtures = createGraphCompatibilityFixtures();
     const state = await graphState(fixtures.explicitUnits);
-    const edge = state.graph.edgeIndex.getRecordEdge(0, 1)!;
+    const edge = [...state.graph.edgeIndex.recordEdges(0)][1];
     const sections = adjacentEdgeTooltipSectionContributor.getSections({
       graph: state.graph.graph,
       edgeIndex: state.graph.edgeIndex,
@@ -204,7 +204,7 @@ describe('graph frame interaction identity', () => {
       })
     );
 
-    const edge = state.graph.edgeIndex.getRecordEdge(0, 1)!;
+    const edge = [...state.graph.edgeIndex.recordEdges(0)][1];
     const edgeObject = {
       edgeRef: 1,
       edgeId: edge.id,

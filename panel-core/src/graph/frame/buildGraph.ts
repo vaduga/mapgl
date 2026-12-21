@@ -4,7 +4,7 @@ import type { Edge } from '../structs/edge';
 import { CMN_NAMESPACE } from '../../types/defaults';
 import { joinNsParts, splitNsId } from '../utils/utils.graph';
 import type { CoordRef, NodeData } from '../../types';
-import { PackedRelationFlags, decodeRouteRef, isCoordinateToken } from './packedRelations';
+import { PackedRelationFlags, isCoordinateToken } from './packedRelations';
 import type {
   GraphBuildOptions,
   GraphBuiltState,
@@ -181,9 +181,6 @@ export function buildGraphFromSnapshot(
   };
 
   const edgeIndex = new GraphEdgeIndex();
-  const layerMetadata = options.layers?.map((layer) =>
-    layer.relationMetadata ? { ...options.relationMetadata, ...layer.relationMetadata } : options.relationMetadata
-  );
   for (let recordRef = 0; recordRef < snapshot.relations.recordCount; recordRef++) {
     const primaryRow = snapshot.relations.getRecordPrimaryRow(recordRef);
     const layerOptions = primaryRow.layerIndex !== undefined ? options.layers?.[primaryRow.layerIndex] : undefined;
@@ -206,19 +203,7 @@ export function buildGraphFromSnapshot(
             )
           : [],
     }));
-    const routeStart = snapshot.relations.getRecordRouteStart(recordRef);
-    const routeLength = snapshot.relations.getRecordRouteLength(recordRef);
-    const vertexIds = Array.from({ length: routeLength }, (_, itemOffset) => {
-      const token = snapshot.relations.getRouteToken(routeStart + itemOffset);
-      return isCoordinateToken(token) ? undefined : decodeRouteRef(token);
-    });
-    edgeIndex.appendRecord({
-      recordRef,
-      units,
-      vertexRefs: vertexIds,
-      layerIndex: layerOptions?.layerIndex ?? options.layerIndex ?? 0,
-      metadata: layerMetadata?.[primaryRow.layerIndex ?? -1] ?? options.relationMetadata,
-    });
+    edgeIndex.appendRecord({ recordRef, units });
     for (const { unitRef } of units) {
       edgeIndex.forEachUnitEdge(unitRef, (edge, edgeRef) => {
         edge.setAttr(AttributeRegistry.EdgeDataIndex, {

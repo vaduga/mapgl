@@ -500,14 +500,13 @@ it('keeps captured index tables stable when the source index resets', async () =
   const index = controller.scene.render.edgeIndex;
   const before = index.snapshot();
   const secondEdge = before.getEdge(1);
-  const vertexBuffer = before.getRecordVertexView(0).buffer;
+  const range = before.getRecordRange(0);
   expect(index.snapshot()).toBe(before);
-  expect(index.getRecordVertexView(0).buffer).toBe(vertexBuffer);
   index.reset();
   expect(index.edgeCount).toBe(0);
   expect(before.getEdge(1)).toBe(secondEdge);
   expect(before.edgeCount).toBe(2);
-  expect([...before.getRecordVertexView(0)]).toEqual([0, 1]);
+  expect(before.getRecordRange(0)).toEqual(range);
   expect(index.snapshot()).not.toBe(before);
   controller.dispose();
 });

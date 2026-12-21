@@ -159,7 +159,6 @@ export interface GraphEntityRowMetadata {
 
 export interface GraphLayerBuildOptions {
   readonly layerIndex?: number;
-  readonly relationMetadata?: Readonly<Record<string, unknown>>;
 }
 
 export interface GraphBuildOptions extends GraphLayerBuildOptions {

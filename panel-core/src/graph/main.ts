@@ -2,12 +2,7 @@
 export { Graph } from './structs/graph';
 export { Node } from '@msagl/core/dist/structs/node.js';
 export { Edge } from './structs/edge';
-export {
-  GraphEdgeIndex,
-  INVALID_VERTEX_REF,
-  type GraphEdgeIndexRecordInput,
-  type GraphEdgeIndexUnitInput,
-} from './GraphEdgeIndex';
+export { GraphEdgeIndex, type GraphEdgeIndexRecordInput, type GraphEdgeIndexUnitInput } from './GraphEdgeIndex';
 export {
   bumpGraphVersion,
   clearNodeGroupsWithNodes,
