@@ -160,8 +160,6 @@ it('sorts native alert presentation without mutating the supplied annotation ord
     { alertName: 'critical', newState: 'Alerting', data: { values: [] } },
   ];
   const result = getDisplayValuesAndLinks(frame, [], [], [], annotations, 0, 0)!;
-  expect(
-    result.displayValues.filter((value) => value.name.startsWith('annot')).map((value) => value.valueString)
-  ).toEqual([expect.stringContaining('critical'), expect.stringContaining('healthy')]);
+  expect(result.annotations).toEqual([expect.stringContaining('critical'), expect.stringContaining('healthy')]);
   expect(annotations[0].alertName).toBe('healthy');
 });

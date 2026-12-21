@@ -133,6 +133,7 @@ export function TooltipView({
   getIconName,
   actions,
   properties,
+  supplement,
   links,
   isListed,
   onToggle,
@@ -231,6 +232,7 @@ export function TooltipView({
         />
       </ul>
       <TooltipPropertyTable properties={properties} links={links} renderLink={presentation?.renderLink} />
+      {supplement}
     </div>
   );
   const props = { anchor, pinned, dark, children };

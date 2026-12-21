@@ -1,14 +1,17 @@
 import React, { type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { observer } from 'mobx-react-lite';
 import { SeriesIcon, TextLink, useStyles2, useTheme2, VizTooltipContainer } from '@grafana/ui';
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
 import { getThemeVariables } from '../../render/grafanaThemeVars';
 import { toRgbaString } from '@vaduga/mapgl-core/deckLayers/utils';
-import { type DataFrame, type Field, FieldType, type InterpolateFunction } from '@grafana/data';
+import { type DataFrame, FieldType, type InterpolateFunction } from '@grafana/data';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
 import {
   GraphTooltip,
+  TooltipPropertyTable,
+  type TooltipProperty,
   type GraphTooltipProps,
   TooltipView,
   type TooltipContent,
@@ -22,13 +25,13 @@ import { colTypes } from '@vaduga/mapgl-core/types';
 import { getGrafanaAnnotations } from '../../types/annotations';
 import type { GrafanaSourceResolver } from '../../data';
 import { getGraphInteractionScopedVars, resolveGraphInteractionRow } from '../../graph/frame/interaction';
-import { getDisplayValuesAndLinks } from './DataHoverView';
+import { AnnotationList, getDisplayValuesAndLinks } from './DataHoverView';
 
 interface TooltipAlternateContext {
   readonly properties: Readonly<Record<string, unknown>>;
 }
 
-const baseProps = ['ack', 'msg', 'all_annots', 'liveUpd', 'liveMetric'];
+const baseProps = ['all_annots'];
 
 export interface GrafanaTooltipProps {
   controller: PanelController;
@@ -43,6 +46,10 @@ export interface GrafanaTooltipProps {
   isRouted?: boolean;
   dataLayers: any[];
   replaceVariables?: InterpolateFunction;
+  getSupplement?(
+    properties: Readonly<Record<string, unknown>>,
+    hasAnnotations: boolean
+  ): { title: string; properties: readonly TooltipProperty[] } | undefined;
   renderAlternateContent?(context: TooltipAlternateContext): ReactNode;
   renderActions?(inspection?: TooltipInspection): ReactNode;
   isEditHandle?(object: any): boolean;
@@ -61,6 +68,7 @@ function TooltipBase({
   isRouted,
   dataLayers,
   replaceVariables,
+  getSupplement,
   renderAlternateContent,
   renderActions,
   isEditHandle,
@@ -75,24 +83,45 @@ function TooltipBase({
     store.setTooltipObject(blankHoverInfo);
     setHoverInfo({});
   };
-  const renderFrame = ({ anchor, pinned, children }: TooltipFrameProps) => (
-    <VizTooltipContainer
-      className={styles.viz}
-      allowPointerEvents={pinned}
-      position={anchor}
-      offset={{ x: Number.parseFloat(theme.spacing(1.25)), y: Number.parseFloat(theme.spacing(1.25)) }}
-    >
-      <div style={getThemeVariables(theme)}>{children}</div>
-    </VizTooltipContainer>
-  );
+  const renderFrame = ({ anchor, pinned, children }: TooltipFrameProps) => {
+    const tooltip = (
+      <VizTooltipContainer
+        className={styles.viz}
+        allowPointerEvents={pinned}
+        position={anchor}
+        offset={{
+          x: Number.parseFloat(theme.spacing(1.25)) + (activeInfo?.anchorWidth ?? 0) / 2,
+          y: Number.parseFloat(theme.spacing(1.25)),
+        }}
+      >
+        <div style={getThemeVariables(theme)}>{children}</div>
+      </VizTooltipContainer>
+    );
+    // Viewport anchors must escape transformed dashboard panels.
+    return activeInfo?.viewportAnchor ? createPortal(tooltip, document.fullscreenElement ?? document.body) : tooltip;
+  };
   const content = (feature: Record<string, any>, inspection?: TooltipInspection): TooltipContent | undefined => {
     const layerName = feature.layerName ?? feature.featSource?.layerName;
     const layer = dataLayers.find((layer) => layer.name === layerName);
     if ((layer?.isShowTooltip ?? activeInfo?.layer?.props?.isShowTooltip) === false) {
       return undefined;
     }
-    if (inspection?.headerOnly) {
-      return {};
+    const supplement = (annotations: string[] = []) => {
+      const extra = getSupplement?.(feature, annotations.length > 0);
+      if (!extra && !annotations.length) {
+        return undefined;
+      }
+      const title = extra?.title ?? 'Annotations';
+      return (
+        <section aria-label={title} className={styles.supplement}>
+          <strong>{title}</strong>
+          {extra && <TooltipPropertyTable properties={extra.properties} />}
+          <AnnotationList annotations={annotations} />
+        </section>
+      );
+    };
+    if (inspection?.headerOnly || activeInfo?.supplementOnly) {
+      return { supplement: supplement() };
     }
     const interaction = inspection?.interaction;
     const row =
@@ -125,11 +154,8 @@ function TooltipBase({
       rowIndex = 0;
     }
     if (!source || rowIndex === undefined) {
-      return {};
+      return { supplement: supplement() };
     }
-    const extraFields: Field[] = baseProps
-      .filter((key) => key !== 'all_annots' && feature[key] !== undefined)
-      .map((name) => ({ name, values: [feature[name]], type: FieldType.string, config: {} }));
     const columnIndex = source.fields.findIndex(
       (field) =>
         field.name ===
@@ -139,7 +165,7 @@ function TooltipBase({
       source,
       displayProps,
       baseProps,
-      extraFields,
+      [],
       getGrafanaAnnotations(feature),
       time,
       rowIndex,
@@ -149,23 +175,25 @@ function TooltipBase({
       interaction ? getGraphInteractionScopedVars(interaction) : undefined,
       replaceVariables
     );
-    return result
-      ? {
-          properties: result.displayValues.map((value, index) => ({
-            key: `${index}/${value.name}`,
-            label: value.name,
-            text: value.valueString,
-            highlight: value.highlight,
-          })),
-          links: result.links.map((link, index) => ({
-            key: String(index),
-            label: link.title,
-            href: link.href,
-            target: link.target,
-            onClick: link.onClick,
-          })),
-        }
-      : {};
+    if (!result) {
+      return { supplement: supplement() };
+    }
+    return {
+      supplement: supplement(result.annotations),
+      properties: result.displayValues.map((value, index) => ({
+        key: `${index}/${value.name}`,
+        label: value.name,
+        text: value.valueString,
+        highlight: value.highlight,
+      })),
+      links: result.links.map((link, index) => ({
+        key: String(index),
+        label: link.title,
+        href: link.href,
+        target: link.target,
+        onClick: link.onClick,
+      })),
+    };
   };
   if (isClosed || isEditHandle?.(activeInfo?.object)) {
     return null;
@@ -176,6 +204,7 @@ function TooltipBase({
   }
   // Native non-graph overlays reuse the portable table without inventing graph identity.
   if (
+    activeInfo?.supplementOnly ||
     props?.isComment ||
     props?.geoJsonProps ||
     (activeInfo?.object?.geometry?.type === 'Polygon' && props?.namespaceLabel !== undefined) ||
@@ -258,6 +287,20 @@ const getStyles = (theme: GrafanaTheme2) => ({
     .mapgl-tooltip-heading > li:not(.mapgl-tooltip-title-row) {
       padding-block: ${theme.spacing(0.25)};
       line-height: 1;
+    }
+  `,
+  supplement: css`
+    contain: inline-size;
+    overflow-wrap: anywhere;
+    .mapgl-tooltip-heading + & {
+      contain-intrinsic-inline-size: 15rem;
+    }
+    margin-top: ${theme.spacing(1)};
+    padding: ${theme.spacing(0.5, 1)};
+    border: 1px solid ${theme.colors.primary.border};
+    border-radius: ${theme.shape.radius.default};
+    table {
+      width: 100%;
     }
   `,
   seriesIcons: css`

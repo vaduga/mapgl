@@ -87,10 +87,6 @@ export type BiColProps = {
   arcStyle: any; // StyleConfig
   segrPath?: CoordsGuided[][];
   tilt?: number;
-  liveUpd?: string;
-  liveMetric?: number;
-  ack?: boolean;
-  msg?: string;
   layoutArrowSize?: number;
   arrowAngles?: {
     start: number | undefined;

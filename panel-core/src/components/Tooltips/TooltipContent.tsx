@@ -17,6 +17,7 @@ export interface TooltipLink {
 }
 
 export interface TooltipContent {
+  readonly supplement?: ReactNode;
   readonly properties?: readonly TooltipProperty[];
   readonly links?: readonly TooltipLink[];
 }

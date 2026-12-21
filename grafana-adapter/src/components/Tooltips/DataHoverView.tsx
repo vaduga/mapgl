@@ -11,7 +11,6 @@ import {
   type LinkModel,
   type ScopedVars,
   dateTime,
-  FieldType,
   arrayUtils,
 } from '@grafana/data';
 import { SortOrder, TooltipDisplayMode } from '@grafana/schema';
@@ -96,41 +95,12 @@ export function getDisplayValuesAndLinks(
   const links: Array<LinkModel<Field>> = [];
   const linkLookup = new Set<string>();
 
-  let annotations: Field = {
-    name: 'all_annots',
-    values: [],
-    type: FieldType.string,
-    config: {},
-  };
-  if (all_annots) {
-    const sortedAnnots: any = all_annots.length > 1 ? sortAnnotations([...all_annots]) : all_annots;
-    if (sortedAnnots?.length) {
-      sortedAnnots?.forEach((annot) => {
-        if (!annot) {
-          return;
-        }
-        const { data, alertName, instance, newState, timeEnd } = annot;
-        //const {grafana_folder, ...extractedFields} = labels
-
-        let timeF;
-        if (timeEnd) {
-          timeF = dateTime(timeEnd).format('MM-DD HH:mm:ss');
-        }
-
-        const printObj = (obj) =>
-          Object.entries(obj)
-            .map(([key, value]) => `${key}=${value}`)
-            .join(' ');
-
-        const formattedAnnot = `alertname: ${alertName}, newState: ${newState}, timeEnd: ${timeF}, instance: ${instance}, ${JSON.stringify(
-          data.values
-        )}`; //timeEnd
-
-        annotations.values.push(formattedAnnot);
-      });
+  const annotations = sortAnnotations([...(all_annots ?? [])].filter(Boolean)).map(
+    ({ data, alertName, instance, newState, timeEnd }) => {
+      const time = timeEnd ? dateTime(timeEnd).format('MM-DD HH:mm:ss') : undefined;
+      return `alertname: ${alertName}, newState: ${newState}, timeEnd: ${time}, instance: ${instance}, ${JSON.stringify(data?.values)}`;
     }
-    orderedVisibleFields.push(annotations);
-  }
+  );
 
   for (const field of orderedVisibleFields) {
     //if (mode === TooltipDisplayMode.Single && field !== hoveredField) {
@@ -155,8 +125,10 @@ export function getDisplayValuesAndLinks(
       }
     });
 
-    const allButAnnots = displayProps.includes(field.name) && field.name !== 'all_annots';
-    if (displayProps.length === baseProps.length || allButAnnots) {
+    if (
+      field.name !== 'all_annots' &&
+      (displayProps.length === baseProps.length || displayProps.includes(field.name))
+    ) {
       displayValues.push({
         name: getFieldDisplayName(field, data),
         value,
@@ -166,15 +138,8 @@ export function getDisplayValuesAndLinks(
     }
 
     if (field.name === 'all_annots') {
-      field.values.forEach((annot, i) => {
-        const value = annot;
-        const fieldDisplay = field.display ? field.display(value) : { text: `${value}`, numeric: +value };
-        displayValues.push({
-          name: `annot ${i > 0 ? i + 1 : ''}`,
-          value,
-          valueString: formattedValueToString(fieldDisplay),
-          highlight: field === hoveredField,
-        });
+      field.values.forEach((value) => {
+        annotations.push(field.display ? formattedValueToString(field.display(value)) : String(value));
       });
     }
   }
@@ -183,7 +148,27 @@ export function getDisplayValuesAndLinks(
     displayValues.sort((a, b) => arrayUtils.sortValues(sortOrder)(a.value, b.value));
   }
 
-  return { displayValues, links };
+  return { displayValues, links, annotations };
+}
+
+export function AnnotationList({ annotations }: { annotations: readonly string[] }) {
+  if (!annotations.length) {
+    return null;
+  }
+  return (
+    <ul
+      style={{ listStyle: 'disc outside', paddingInlineStart: '1.4em', margin: '0.25em 0 0', overflowWrap: 'anywhere' }}
+      className={css`
+        li + li {
+          margin-top: 0.25em;
+        }
+      `}
+    >
+      {annotations.map((text, index) => (
+        <li key={index}>{text}</li>
+      ))}
+    </ul>
+  );
 }
 
 export const DataHoverView = ({
@@ -262,6 +247,7 @@ export const DataHoverView = ({
           onClick: link.onClick,
         }))}
       />
+      <AnnotationList annotations={dispValuesAndLinks.annotations} />
     </div>
   );
 };
