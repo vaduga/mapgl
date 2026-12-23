@@ -32,7 +32,6 @@ type LayoutRequestBase = {
   engine?: LayoutEngineConfig;
   /** Nodes are cards: their width/height box, edges end on its border (no circle). */
   cards?: boolean;
-  placementOnly?: boolean;
   routing: EdgeRoutingConfig;
   direction: LayoutDirectionConfig;
   layerSeparation: number;
@@ -46,7 +45,6 @@ type LayoutRequestBase = {
 
 export type LayoutPassRequest = LayoutRequestBase & {
   operation: 'layout';
-  fixedPlacement?: { layout: LayoutResult; edgeKeys: readonly string[] };
 };
 
 export type LayoutRequest = LayoutPassRequest;

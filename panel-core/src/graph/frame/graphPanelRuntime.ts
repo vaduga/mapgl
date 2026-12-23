@@ -17,7 +17,6 @@ import { PACKED_INVALID_REF } from './packedRelations';
 import { applyGraphVisualState } from './visualState';
 
 export interface GraphPanelLayoutState {
-  readonly placement?: GraphLayoutRequestInput['fixedPlacement'];
   readonly positions: Float64Array;
   readonly graphBounds: ReadonlyMap<string, LayoutGraphResult>;
   readonly curveGroups: ReadonlyMap<string, LayoutCurveGroup>;
@@ -53,7 +52,7 @@ function unchangedLayoutState(positions: Float64Array): GraphPanelLayoutState {
 }
 
 export async function resolveGraphPanelLayout(
-  context: GraphPipelineLayoutContext<GraphPanelLayoutState>,
+  context: GraphPipelineLayoutContext,
   basemap: GraphLayoutConfig | undefined,
   requestLayout: (input: GraphLayoutRequestInput) => Promise<GraphLayoutWorkerResult | undefined>
 ): Promise<GraphPanelLayoutState> {
@@ -65,8 +64,6 @@ export async function resolveGraphPanelLayout(
 
   const result = await requestLayout({
     graph: context.graph.graph,
-    retainPlacement: context.capturePlacement,
-    fixedPlacement: context.placement?.placement,
     positionsLength: context.graph.positions.length,
     autolayout: basemap?.config as AutolayoutOptions | undefined,
   });

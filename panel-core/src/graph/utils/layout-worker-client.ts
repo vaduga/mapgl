@@ -25,8 +25,6 @@ export type LayoutArrowTips = {
 
 export interface GraphLayoutRequestInput {
   readonly signal?: AbortSignal;
-  readonly fixedPlacement?: LayoutRequest['fixedPlacement'];
-  readonly retainPlacement?: boolean;
   readonly graph: Graph;
   readonly positionsLength: number;
   readonly autolayout?: AutolayoutOptions;
@@ -35,7 +33,6 @@ export interface GraphLayoutRequestInput {
 
 export interface GraphLayoutWorkerResult {
   readonly metadata?: Readonly<Record<string, unknown>>;
-  readonly placement?: LayoutRequest['fixedPlacement'];
   readonly engine?: LayoutEngineConfig;
   readonly routing: EdgeRoutingConfig;
   readonly positions: Float64Array;
@@ -73,7 +70,7 @@ export class LayoutWorkerClient {
   private readonly pending = new Map<
     number,
     {
-      retainPlacement?: boolean;
+      convert: typeof convertLayoutResult;
       request: Pick<LayoutRequest, 'edges'>;
       resolve(result: GraphLayoutWorkerResult | undefined): void;
       reject(error: Error): void;
@@ -81,12 +78,12 @@ export class LayoutWorkerClient {
   >();
   constructor(private readonly createWorker: LayoutWorkerFactory) {}
   requestLayout(input: GraphLayoutRequestInput): Promise<GraphLayoutWorkerResult | undefined> {
-    return this.post(createLayoutRequest(input), input.signal, input.retainPlacement);
+    return this.post(createLayoutRequest(input), input.signal);
   }
   post<T extends Pick<LayoutRequest, 'requestId' | 'edges'>>(
     request: T,
     signal?: AbortSignal,
-    retainPlacement?: boolean
+    convert = convertLayoutResult
   ): Promise<GraphLayoutWorkerResult | undefined> {
     if (this.disposed || signal?.aborted) {
       return Promise.resolve(undefined);
@@ -121,7 +118,7 @@ export class LayoutWorkerClient {
           }
           try {
             if (!('positions' in data) || !('arrows' in data)) throw new Error('Malformed layout worker reply');
-            pending.resolve(convertLayoutResult(pending.request, data, pending.retainPlacement));
+            pending.resolve(pending.convert(pending.request, data));
           } catch (error) {
             pending.reject(error instanceof Error ? error : new Error(String(error)));
           }
@@ -150,7 +147,7 @@ export class LayoutWorkerClient {
       signal?.addEventListener('abort', cancel, { once: true });
       this.pending.set(request.requestId, {
         request,
-        retainPlacement,
+        convert,
         resolve: finish,
         reject: fail,
       });
@@ -175,12 +172,10 @@ export class LayoutWorkerClient {
 
 export function convertLayoutResult(
   request: Pick<LayoutRequest, 'edges'>,
-  result: LayoutResult,
-  retainPlacement?: boolean
+  result: LayoutResult
 ): GraphLayoutWorkerResult {
   const { edgeKeys, edgeIndexes } = createEdgeIndex(request);
   return {
-    placement: retainPlacement ? { layout: result, edgeKeys } : undefined,
     metadata: result.metadata,
     engine: result.engine,
     routing: result.routing,
@@ -243,9 +238,7 @@ export function createLayoutRequest(input: GraphLayoutRequestInput): LayoutReque
   return {
     requestId: ++nextRequestId,
     operation: 'layout',
-    ...(input.fixedPlacement && { fixedPlacement: input.fixedPlacement }),
     engine: autolayout.layoutEngine ?? 'MSAGL',
-    ...(input.retainPlacement && { placementOnly: true }),
     cards: autolayout.nodeCards ?? false,
     routing: autolayout.edgeRouting ?? 'Splines',
     direction: autolayout.layoutDirection ?? DEFAULT_LAYOUT_DIRECTION,
