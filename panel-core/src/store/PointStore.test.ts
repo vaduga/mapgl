@@ -49,3 +49,25 @@ it('resolves namespace polygon selection indexes from neutral graph metadata', a
   expect(runtime.stores.pointStore.getSelectedIdxs.get(colTypes.Bboxes)).toEqual([4]);
   runtime.dispose();
 });
+
+it('retains the selected occurrence through hover and graph replacement until cleared', async () => {
+  const runtime = new PanelController();
+  await runtime.update(metricGraphInput(metricGraphSource('first', [0, 50, 100])));
+  const store = runtime.stores.pointStore;
+  const hop = {
+    kind: 'hop' as const,
+    recordKey: runtime.state!.snapshot.relations.getRecordKey(0),
+    unit: 0,
+    ordinal: 0,
+  };
+  runtime.select({ hop });
+  expect(store.focusedHop).toEqual(hop);
+  store.focus(undefined);
+  expect(store.selectedHop).toEqual(hop);
+  await runtime.update(metricGraphInput(metricGraphSource('replacement', [1, 2, 3])));
+  expect(store.selectedHop).toEqual(hop);
+  runtime.select(undefined);
+  expect(store.selectedHop).toBeUndefined();
+  expect(store.getHasFocusHighlight).toBe(false);
+  runtime.dispose();
+});

@@ -5,12 +5,21 @@ export interface GraphEdgeIndexUnitInput {
   readonly edges: readonly Edge[];
 }
 
+export interface HopRef {
+  readonly kind: 'hop';
+  readonly recordKey: string;
+  readonly unit: number;
+  readonly ordinal: number;
+}
+
 export interface GraphEdgeIndexRecordInput {
+  readonly recordKey?: string;
   readonly recordRef: number;
   readonly units: readonly GraphEdgeIndexUnitInput[];
 }
 
 export class GraphEdgeIndex {
+  private recordsByKey = new Map<string, number>();
   private edgePool: Edge[] = [];
   private stagedRecordUnitOffsets: number[] = [0];
   private stagedUnitOffsets: number[] = [0];
@@ -66,6 +75,9 @@ export class GraphEdgeIndex {
       throw new Error(`Expected recordRef ${this.recordCount}, received ${input.recordRef}`);
     }
 
+    if (input.recordKey !== undefined) {
+      this.recordsByKey.set(input.recordKey, input.recordRef);
+    }
     for (const unit of input.units) {
       if (unit.unitRef !== this.unitCount) {
         throw new Error(`Expected unitRef ${this.unitCount}, received ${unit.unitRef}`);
@@ -135,6 +147,43 @@ export class GraphEdgeIndex {
     return edgeRef - unitStart;
   }
 
+  getOriginalHopOrdinal(edgeRef: number): number {
+    return this.getEdge(edgeRef).data?.originalHopOrdinal ?? this.getEdgeSegmentOrdinal(edgeRef);
+  }
+
+  getHopRange(unit: number, ordinal: number): readonly [number, number] | undefined {
+    if (!Number.isInteger(ordinal) || ordinal < 0 || !Number.isInteger(unit) || unit < 0 || unit >= this.unitCount) {
+      return;
+    }
+    const [start, end] = this.getUnitRange(unit);
+    let first = start;
+    while (first < end && this.getOriginalHopOrdinal(first) < ordinal) {
+      first++;
+    }
+    if (first === end || this.getOriginalHopOrdinal(first) !== ordinal) {
+      return;
+    }
+    let last = first + 1;
+    while (last < end && this.getOriginalHopOrdinal(last) === ordinal) {
+      last++;
+    }
+    return [first, last];
+  }
+
+  resolveHop(hop: HopRef): Edge[] {
+    const record = this.recordsByKey.get(hop.recordKey);
+    if (record === undefined || !Number.isInteger(hop.unit) || hop.unit < 0) {
+      return [];
+    }
+    const offsets = this.finalized ? this.recordUnitOffsets : this.stagedRecordUnitOffsets;
+    const unit = offsets[record] + hop.unit;
+    if (unit >= offsets[record + 1]) {
+      return [];
+    }
+    const range = this.getHopRange(unit, hop.ordinal);
+    return range ? this.edgePool.slice(...range) : [];
+  }
+
   getFirstRecordEdge(recordRef: number): Edge | undefined {
     const [start, end] = this.getRecordRange(recordRef);
     return start < end ? this.edgePool[start] : undefined;
@@ -167,6 +216,7 @@ export class GraphEdgeIndex {
 
   reset(): void {
     this.changed();
+    this.recordsByKey = new Map();
     this.edgePool = [];
     this.stagedRecordUnitOffsets = [0];
     this.stagedUnitOffsets = [0];

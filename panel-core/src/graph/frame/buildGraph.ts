@@ -69,6 +69,7 @@ function createUnitEdges(
   const recordId = relations.getRecordId(recordRef);
   const path: Node[] = [];
   const segmentSuffixes: string[] = [];
+  const originalOrdinals: number[] = [];
   for (const [ordinal, ref] of nodeRefs.entries()) {
     const record = snapshot.nodes[ref];
     const node = record && graphByNamespace.get(record.namespaceId)?.findNode(record.id);
@@ -79,6 +80,9 @@ function createUnitEdges(
     if (previous) {
       const hop = ordinal - 1;
       const inserted = expandHop?.(previous, node, path.length - 1, hop) ?? [];
+      for (let i = 0; i <= inserted.length; i++) {
+        originalOrdinals.push(hop);
+      }
       segmentSuffixes.push(hop === 0 ? '' : `--${hop}`);
       for (const { node: intermediate, outgoingEdgeSuffix } of inserted) {
         path.push(intermediate);
@@ -108,6 +112,7 @@ function createUnitEdges(
         frameRefId: row.sourceKey,
         rowIndex: row.rowIndex,
       },
+      originalHopOrdinal: originalOrdinals[segmentIndex],
       expandedPath: path.length !== nodeRefs.length,
       arrowPlacement:
         path.length === 2 ? 'both' : segmentIndex === 0 ? 'start' : segmentIndex === path.length - 2 ? 'end' : 'none',
@@ -123,7 +128,15 @@ type AddPathNode = (owner: Graph, id: string, data: Partial<NodeData>) => Node;
 export function buildGraphFromSnapshot(
   snapshot: GraphFrameSnapshot,
   options: GraphBuildOptions = {},
-  expandHop?: (source: Node, target: Node, layer: GraphBuildOptions | undefined, addNode: AddPathNode, unitRef: number, offset: number, ordinal: number) => InsertedPathNode[]
+  expandHop?: (
+    source: Node,
+    target: Node,
+    layer: GraphBuildOptions | undefined,
+    addNode: AddPathNode,
+    unitRef: number,
+    offset: number,
+    ordinal: number
+  ) => InsertedPathNode[]
 ): GraphStageResult<GraphBuiltState> {
   const graph = new Graph(CMN_NAMESPACE);
   const graphByNamespace = new Map<string, Graph>([[CMN_NAMESPACE, graph]]);
@@ -198,12 +211,13 @@ export function buildGraphFromSnapshot(
               unitStart + unitOffset,
               unitOffset,
               graphByNamespace,
-              expandHop && ((source, target, offset, ordinal) =>
-                expandHop(source, target, layerOptions, addNode, unitStart + unitOffset, offset, ordinal))
+              expandHop &&
+                ((source, target, offset, ordinal) =>
+                  expandHop(source, target, layerOptions, addNode, unitStart + unitOffset, offset, ordinal))
             )
           : [],
     }));
-    edgeIndex.appendRecord({ recordRef, units });
+    edgeIndex.appendRecord({ recordRef, recordKey: snapshot.relations.getRecordKey(recordRef), units });
     for (const { unitRef } of units) {
       edgeIndex.forEachUnitEdge(unitRef, (edge, edgeRef) => {
         edge.setAttr(AttributeRegistry.EdgeDataIndex, {

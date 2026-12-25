@@ -1,3 +1,5 @@
+import type { GraphFrameSnapshot } from '../graph/frame/types';
+import type { GraphEdgeIndex, HopRef } from '../graph/GraphEdgeIndex';
 import { Graph } from '../graph/main';
 import { resolveGraphInteraction } from '../graph/frame/interaction';
 import type { GraphScene } from './GraphScene';
@@ -70,4 +72,25 @@ export function resolvePickingFocus(
   const edgeId = info.object?.edgeId ?? info.object?.properties?.edgeId;
   const graph = info.object?.properties?.graph ?? info.object?.feature?.properties?.graph;
   return edgeId ? { kind: 'edge', id: edgeId, namespaceId: String(graph?.id ?? '') } : undefined;
+}
+
+/** Resolve a runtime edge to its original hop within a logical route. */
+export function resolveHopPick(
+  snapshot: GraphFrameSnapshot,
+  index: GraphEdgeIndex,
+  edgeRef: number
+): HopRef | undefined {
+  if (!Number.isInteger(edgeRef) || edgeRef < 0 || edgeRef >= index.edgeCount) {
+    return;
+  }
+  const record = index.getEdgeRecordRef(edgeRef);
+  if (record >= snapshot.relations.recordCount) {
+    return;
+  }
+  return {
+    kind: 'hop',
+    recordKey: snapshot.relations.getRecordKey(record),
+    unit: index.getEdgeUnitRef(edgeRef) - snapshot.relations.getRecordUnitStart(record),
+    ordinal: index.getOriginalHopOrdinal(edgeRef),
+  };
 }

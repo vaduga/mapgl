@@ -1,3 +1,4 @@
+import { resolveHopPick } from '../../runtime/picking';
 import { resolveGraphInteraction, type GraphInteraction } from '../../graph/frame/interaction';
 import type { GraphFrameSnapshot } from '../../graph/frame/types';
 import { findEdge, getNodeData, Graph, type Edge, type Node } from '../../graph/main';
@@ -63,27 +64,26 @@ function edgeInspection(scene: TooltipScene, edge: Edge, interaction?: GraphInte
   const { edgeIndex } = scene.render;
   const edgeRef = edgeIndex.getEdgeRef(edge);
   const routed = scene.isRouted !== false;
-  const recordRef =
-    interaction?.kind === 'edge'
-      ? interaction.record.recordRef
-      : edgeRef === undefined
-        ? undefined
-        : edgeIndex.getEdgeRecordRef(edgeRef);
-  const snapshot = scene.snapshot;
-  const hop =
+  const pick =
     routed &&
-    edgeRef !== undefined &&
+    scene.snapshot &&
     interaction?.kind === 'edge' &&
     interaction.edgeRef !== undefined &&
-    recordRef !== undefined &&
-    snapshot
-      ? {
-          unit: edgeIndex.getEdgeUnitRef(edgeRef) - snapshot.relations.getRecordUnitStart(recordRef),
-          ordinal: edgeIndex.getEdgeSegmentOrdinal(edgeRef),
-          source: nodeKey(edge.source),
-          target: nodeKey(edge.target),
-        }
+    interaction.edgeRef === edgeRef
+      ? resolveHopPick(scene.snapshot, edgeIndex, edgeRef)
       : undefined;
+  let hop: GraphTooltipTarget['hop'];
+  if (pick && edgeRef !== undefined && pick.recordKey === interaction?.key) {
+    const range = edgeIndex.getHopRange(edgeIndex.getEdgeUnitRef(edgeRef), pick.ordinal);
+    if (range) {
+      hop = {
+        unit: pick.unit,
+        ordinal: pick.ordinal,
+        source: nodeKey(edgeIndex.getEdge(range[0]).source),
+        target: nodeKey(edgeIndex.getEdge(range[1] - 1).target),
+      };
+    }
+  }
   const id = interaction?.kind === 'edge' ? interaction.record.id : String(edge.data?.edgeId ?? edge.id);
   return {
     target: {
@@ -119,7 +119,9 @@ export function inspectGraphTooltip(
   }
   for (const contributor of contributors) {
     const inspection = contributor.inspect(scene, info);
-    if (inspection) return inspection;
+    if (inspection) {
+      return inspection;
+    }
   }
   const interaction = resolveGraphInteraction(inputState(scene), info);
   const root = scene.render.graph;
@@ -212,13 +214,16 @@ export function rebindGraphTooltip(
       if (target.hop.unit >= snapshot.relations.getRecordUnitCount(recordRef)) {
         return;
       }
-      const [start, end] = scene.render.edgeIndex.getUnitRange(unit);
-      edgeRef = start + target.hop.ordinal;
-      if (edgeRef >= end) {
+      const index = scene.render.edgeIndex;
+      const range = index.getHopRange(unit, target.hop.ordinal);
+      if (!range) {
         return;
       }
-      const edge = scene.render.edgeIndex.getEdge(edgeRef);
-      if (nodeKey(edge.source) !== target.hop.source || nodeKey(edge.target) !== target.hop.target) {
+      edgeRef = range[0];
+      if (
+        nodeKey(index.getEdge(edgeRef).source) !== target.hop.source ||
+        nodeKey(index.getEdge(range[1] - 1).target) !== target.hop.target
+      ) {
         return;
       }
     }
@@ -241,7 +246,9 @@ export function rebindGraphTooltip(
 
 /** Runtime focus uses the fragment ID/namespace; public selection keeps the logical target. */
 export function tooltipFocus(inspection: TooltipInspection): FocusRef | undefined {
-  if (inspection.focusOverride !== undefined) return inspection.focusOverride ?? undefined;
+  if (inspection.focusOverride !== undefined) {
+    return inspection.focusOverride ?? undefined;
+  }
   return inspection.edge
     ? { kind: 'edge', id: inspection.edge.id, namespaceId: String((inspection.edge.source.parent as Graph).id) }
     : { kind: 'node', id: inspection.target.id, namespaceId: inspection.target.namespaceId };

@@ -14,7 +14,13 @@ import type { GraphFrameViewState } from '../graph/frame/types';
 import { RootStore } from '../store/RootStore';
 import { GraphScene, type EffectiveRenderState } from './GraphScene';
 import type { VisLayers } from '../store/VisLayers';
-import { resolveSelection, selectionViewport, type SelectionRequest, type SelectionNavigation } from './selection';
+import {
+  resolveSelection,
+  selectionViewport,
+  type HopRef,
+  type SelectionRequest,
+  type SelectionNavigation,
+} from './selection';
 
 import {
   createGraphPanelRenderState,
@@ -43,7 +49,7 @@ export interface PanelControllerStages extends Omit<
 export type PanelNotification =
   | { readonly type: 'commit' | 'visual'; readonly state: GraphPanelPipelineState }
   | { readonly type: 'status'; readonly view: GraphFrameViewState }
-  | { readonly type: 'selection'; readonly node?: ElementKey }
+  | { readonly type: 'selection'; readonly node?: ElementKey; readonly hop?: HopRef }
   | { readonly type: 'viewport'; readonly value: ViewState };
 
 /** The controller is the authoritative committed graph owner for every host. */
@@ -134,8 +140,16 @@ export class PanelController {
       this.emit({ type: 'viewport', value });
     }
   }
-  select(node?: ElementKey, origin: 'host' | 'user' = 'user', pickedEdges: Edge[] = []): void {
+  select(node?: ElementKey | { hop: HopRef }, origin: 'host' | 'user' = 'user', pickedEdges: Edge[] = []): void {
     if (this.disposed) {
+      return;
+    }
+    if (node && 'hop' in node) {
+      const store = this.stores.pointStore;
+      store.selectHop(node.hop);
+      if (origin === 'user') {
+        this.emit({ type: 'selection', hop: store.selectedHop });
+      }
       return;
     }
     runInAction(() => this.stores.pointStore.select(node, pickedEdges));

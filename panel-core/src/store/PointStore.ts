@@ -1,4 +1,4 @@
-import type { GraphEdgeIndex } from '../graph/GraphEdgeIndex';
+import type { GraphEdgeIndex, HopRef } from '../graph/GraphEdgeIndex';
 import type { EdgeRenderIndex } from '../graph/utils/utils.graph-geom';
 import { makeAutoObservable } from 'mobx';
 import { findEdge, getGraphData, getNodeData, Graph, type Edge, type Node } from '../graph/main';
@@ -24,6 +24,9 @@ const keyOfEdge = (edge: Edge): ElementKey => ({
   namespaceId: String((edge.source.parent as Graph | undefined)?.id ?? ''),
 });
 
+const hopEndpoints = (edges: Edge[]) =>
+  JSON.stringify([keyOfNode(edges[0].source), keyOfNode(edges[edges.length - 1].target)]);
+
 /** Selection and focus survive object replacement by retaining semantic keys. */
 export class PointStore {
   mode: 'modify' | 'view' = 'view';
@@ -43,6 +46,40 @@ export class PointStore {
   graphTooltip: GraphTooltipState | undefined = undefined;
   logTooltipObject: Info = blankHoverInfo;
 
+  selectedHop?: HopRef = undefined;
+  private selectedHopEndpoints?: string = undefined;
+  selectHop(hop: HopRef) {
+    this.select();
+    this.focusHop(hop);
+    this.selectedHop = this.focusedHop;
+    this.selectedHopEndpoints = this.hopEndpoints;
+  }
+  focusedHop?: HopRef = undefined;
+  private hopEndpoints?: string = undefined;
+  focusHop(hop: HopRef) {
+    this.focusedNodeId = this.focusedNodeGraphId = this.focusedEdgeId = this.focusedEdgeGraphId = null;
+    this.focusedEdgeKeys = [];
+    this.focusedHop = hop;
+    this.hopEndpoints = undefined;
+    const graph = this.readGraph();
+    if (!graph) {
+      return;
+    }
+    this.graphHighlighter.setGraph(graph.graph, { edgeIndex: graph.edgeIndex, mappings: this.renderMappings });
+    this.refreshHop(graph.edgeIndex);
+    this.focusRevision++;
+  }
+  private refreshHop(index: GraphEdgeIndex) {
+    const edges = index.resolveHop(this.focusedHop!);
+    const endpoints = edges.length ? hopEndpoints(edges) : undefined;
+    if (!endpoints || (this.hopEndpoints && this.hopEndpoints !== endpoints)) {
+      this.focusedHop = undefined;
+      this.graphHighlighter.updateHop([]);
+      return;
+    }
+    this.hopEndpoints = endpoints;
+    this.graphHighlighter.updateHop(edges);
+  }
   private selectedKey: ElementKey | undefined = undefined;
   private selectedEdgeKeys: ElementKey[] = [];
   private focusedEdgeKeys: ElementKey[] = [];
@@ -180,6 +217,7 @@ export class PointStore {
     );
   }
   select(key?: ElementKey, pickedEdges: Edge[] = []): void {
+    this.selectedHop = undefined;
     const node = key ? this.graph(key.namespaceId)?.findNode(key.id) : undefined;
     if (node || !key) {
       this.setSelectedNode(node, pickedEdges);
@@ -228,7 +266,7 @@ export class PointStore {
   };
 
   get getHasFocusHighlight() {
-    return Boolean(this.focusedNodeId || this.focusedEdgeId || this.focusedEdges.length);
+    return Boolean(this.focusedHop || this.focusedNodeId || this.focusedEdgeId || this.focusedEdges.length);
   }
 
   get getFocusRevision() {
@@ -257,10 +295,16 @@ export class PointStore {
     this.graphHighlighter.setGraph(graph.graph, { edgeIndex: graph.edgeIndex, mappings: this.renderMappings });
 
     const nextGraphId = graphId ?? null;
-    if (this.focusedNodeId === nodeId && this.focusedNodeGraphId === nextGraphId && !this.focusedEdgeId) {
+    if (
+      !this.focusedHop &&
+      this.focusedNodeId === nodeId &&
+      this.focusedNodeGraphId === nextGraphId &&
+      !this.focusedEdgeId
+    ) {
       return;
     }
 
+    this.focusedHop = undefined;
     this.focusedNodeId = nodeId;
     this.focusedNodeGraphId = nextGraphId;
     this.focusedEdgeId = null;
@@ -279,6 +323,7 @@ export class PointStore {
 
     const nextGraphId = graphId ?? null;
     if (
+      !this.focusedHop &&
       this.focusedEdgeId === edgeId &&
       this.focusedEdgeGraphId === nextGraphId &&
       !this.focusedNodeId &&
@@ -287,6 +332,7 @@ export class PointStore {
       return;
     }
 
+    this.focusedHop = undefined;
     this.focusedNodeId = null;
     this.focusedNodeGraphId = null;
     this.focusedEdgeId = edgeId;
@@ -303,6 +349,7 @@ export class PointStore {
     }
     this.graphHighlighter.setGraph(graph.graph, { edgeIndex: graph.edgeIndex, mappings: this.renderMappings });
 
+    this.focusedHop = undefined;
     this.focusedNodeId = null;
     this.focusedNodeGraphId = null;
     this.focusedEdgeId = null;
@@ -322,7 +369,9 @@ export class PointStore {
       edgeIndex: graph.edgeIndex,
       mappings: this.renderMappings,
     });
-    if (this.focusedEdges.length) {
+    if (this.focusedHop) {
+      this.refreshHop(graph.edgeIndex);
+    } else if (this.focusedEdges.length) {
       this.graphHighlighter.updateEdges(this.focusedEdges);
     } else if (this.focusedEdgeId) {
       this.graphHighlighter.updateEdge({ edgeId: this.focusedEdgeId, graphId: this.focusedEdgeGraphId });
@@ -424,6 +473,7 @@ export class PointStore {
   }
 
   setSelectedNode = (node: Node | undefined | null, pickedEdges: Edge[] = []) => {
+    this.selectedHop = undefined;
     if (!node && !pickedEdges.length) {
       this.graphTooltip = undefined;
     }
@@ -474,14 +524,22 @@ export class PointStore {
       this.graphHighlighter.updateEdges([]);
       return;
     }
+    if (this.selectedHop) {
+      const edges = this.readGraph()!.edgeIndex.resolveHop(this.selectedHop);
+      if (!edges.length || hopEndpoints(edges) !== this.selectedHopEndpoints) {
+        this.selectedHop = undefined;
+      }
+    }
     this.refreshGraphHighlighter();
   }
   clear(): void {
     this.graphTooltip = undefined;
     this.tooltipObject = blankHoverInfo;
+    this.selectedHop = undefined;
     this.selectedKey = undefined;
     this.selectedEdgeKeys = [];
     this.focusedEdgeKeys = [];
+    this.focusedHop = undefined;
     this.focusedNodeId = this.focusedEdgeId = null;
     this.focusedNodeGraphId = this.focusedEdgeGraphId = null;
     this.focusRevision++;

@@ -32,7 +32,9 @@ export interface RenderExtension {
   readonly dispose?: () => void;
 }
 export interface PanelRenderOptions {
-  readonly tooltipInspections?: readonly import('../components/Tooltips/graphTooltipModel').TooltipInspectionContributor[];
+  readonly tooltipInspections?: ReadonlyArray<
+    import('../components/Tooltips/graphTooltipModel').TooltipInspectionContributor
+  >;
   readonly presentation: RenderPresentation;
   readonly preparation?: RenderPreparationOptions;
   readonly secondary?: (input: CapturedRenderInput) => readonly RenderLayer[];
@@ -270,7 +272,11 @@ export class PanelRenderSession {
     let accepted = false;
     try {
       const preparation = options.preparation;
-      const preparationPresentation = JSON.stringify([input.presentation.isLogic, input.presentation.isRouted, input.presentation.bounds]);
+      const preparationPresentation = JSON.stringify([
+        input.presentation.isLogic,
+        input.presentation.isRouted,
+        input.presentation.bounds,
+      ]);
       let prepared: PreparedGraphRender;
       if (
         this.preparedCache?.revision === input.revision &&
@@ -520,7 +526,16 @@ export class PanelRenderSession {
     const p = frame.input.presentation;
     let layers = withTransientLayers(frame.layers, this.transients, this.transientIds, this.beforeTransient);
     if (points.mode === 'view' && points.getHasFocusHighlight && (p.isLogic || !p.isRouted)) {
-      if (points.focusedEdges.length) {
+      if (points.focusedHop) {
+        if (!p.isRouted) {
+          return layers;
+        }
+        const edges = frame.input.render.edgeIndex.resolveHop(points.focusedHop);
+        if (!edges.length) {
+          return layers;
+        }
+        highlighter.updateHop(edges);
+      } else if (points.focusedEdges.length) {
         const edges = points.focusedEdges.flatMap((edge) => {
           const graph = frame.input.graphs.find((g) => g.id === (edge.source.parent as Graph).id);
           const captured = graph && findEdge(graph, edge.id);
@@ -552,6 +567,10 @@ export class PanelRenderSession {
       return;
     }
 
+    if (store.selectedHop) {
+      store.focusHop(store.selectedHop);
+      return;
+    }
     const retained = store.graphTooltip;
     const frame = this.frame;
     if (retained && frame) {

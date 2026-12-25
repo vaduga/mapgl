@@ -1,6 +1,7 @@
 import { Graph, findEdge, getNodeData, type Edge, type Node } from '../graph/main';
 import type { ViewState } from '../types';
 
+export type { HopRef } from '../graph/GraphEdgeIndex';
 export interface SelectionRequest {
   readonly nodeId?: string;
   readonly edgeId?: string;

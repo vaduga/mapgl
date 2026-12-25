@@ -1,7 +1,9 @@
+import { inspectGraphTooltip, rebindGraphTooltip } from '../../components/Tooltips/graphTooltipModel';
+import type { Graph } from '../main';
 import { arrayColumn, type GraphSource } from '../../data/sources';
 import { normalizeGraphSources } from './normalizeSources';
 import { buildGraphFromSnapshot } from './buildGraph';
-import { resolvePickingFocus } from '../../runtime/picking';
+import { resolveHopPick, resolvePickingFocus } from '../../runtime/picking';
 import { getEdgesGeometry } from '../utils/utils.graph-geom';
 import { createLayoutRequest } from '../utils/layout-worker-client';
 import { getLayoutResult } from '../utils/layout-worker-runner';
@@ -124,7 +126,14 @@ describe('neutral source normalization', () => {
     highlighter.setGraph(built.value.graph, { edgeIndex: built.value.edgeIndex, mappings: geometry.mappings });
     highlighter.updateEdge({ edgeId: 'cross-route--1', graphId: 'Domain' });
     expect(highlighter.getConnectedEdgeIndexes().map((index) => index.graphId)).toEqual(['Entry', 'Domain', 'Store']);
+    const routeNodes = new Set(highlighter.getConnectedNodeIds());
+    expect(routeNodes).toEqual(new Set(['Entry\0A', 'Entry\0C']));
     for (let ref = 0; ref < 3; ref++) {
+      highlighter.updateHop([built.value.edgeIndex.getEdge(ref)]);
+      expect(highlighter.getConnectedNodeIds()).toEqual(routeNodes);
+      expect(highlighter.getConnectedEdgeIndexes().map((item) => item.graphId)).toEqual([
+        ['Entry', 'Domain', 'Store'][ref],
+      ]);
       const picked = resolvePickingFocus(
         { baseline: { snapshot }, render: { ...built.value, features: [] } as any },
         { picked: true, object: { edgeRef: ref } }
@@ -180,6 +189,10 @@ describe('neutral source normalization', () => {
       throw new Error('build failed');
     }
     expect([...built.value.edgeIndex.recordEdges(0)]).toHaveLength(4);
+    const index = built.value.edgeIndex;
+    const second = { kind: 'hop' as const, recordKey: snapshot.relations.getRecordKey(0), unit: 1, ordinal: 0 };
+    expect(resolveHopPick(snapshot, index, 2)).toEqual(second);
+    expect(index.resolveHop(second)).toEqual([index.getEdge(2)]);
   });
   it('keeps layer provenance and namespaces while bounding invalid-row diagnostics', async () => {
     const graphSource = {
@@ -199,4 +212,73 @@ describe('neutral source normalization', () => {
     expect(invalid?.count).toBe(2);
     expect(invalid?.examples).toHaveLength(1);
   });
+});
+
+it('isolates repeated and parallel original hops without adding runtime edges', async () => {
+  const routes = source(
+    0,
+    ['A', 'B', 'C', 'A', 'A'],
+    [null, null, null, ['A', 'B', 'A', 'B'], ['A', 'B', 'C']],
+    ['', '', '', 'R1', 'R2']
+  );
+  const result = await normalizeGraphSources({ layers: [{ options: { isLogic: true }, sources: [routes] }] });
+  if (!result.ok) {
+    throw Error('normalize');
+  }
+  const built = buildGraphFromSnapshot(result.value);
+  if (!built.ok) {
+    throw Error('build');
+  }
+  const { edgeIndex, graph } = built.value;
+  const highlighter = new GraphHighlighter();
+  highlighter.setGraph(graph, {
+    edgeIndex,
+    mappings: Array.from({ length: 5 }, (_, lineId) => ({ graphId: graph.id, lineId })),
+  });
+  const hop = { kind: 'hop' as const, recordKey: result.value.relations.getRecordKey(0), unit: 0, ordinal: 0 };
+  for (const ordinal of [0, 2]) {
+    highlighter.updateHop(edgeIndex.resolveHop({ ...hop, ordinal }));
+    expect(highlighter.getConnectedEdgeIndexes().map((item) => item.lineId)).toEqual([ordinal]);
+  }
+  expect(edgeIndex.resolveHop({ ...hop, ordinal: 3 })).toEqual([]);
+  expect(edgeIndex.resolveHop({ ...hop, unit: 1 })).toEqual([]);
+  expect(edgeIndex.edgeCount).toBe(5);
+  expect(resolveHopPick(result.value, edgeIndex, 0)).toEqual(hop);
+  expect(resolveHopPick(result.value, edgeIndex, 3)).toEqual({
+    ...hop,
+    recordKey: result.value.relations.getRecordKey(1),
+  });
+  for (const ref of [-1, 0.5, edgeIndex.edgeCount]) {
+    expect(resolveHopPick(result.value, edgeIndex, ref)).toBeUndefined();
+  }
+});
+it('rebinds a pinned original hop after a routing fragment disappears', async () => {
+  const routes = source(0, ['A', 'B', 'C', 'A'], [null, null, null, ['A', 'B', 'C']], ['', '', '', 'R']);
+  const normalized = await normalizeGraphSources({ layers: [{ options: { isLogic: true }, sources: [routes] }] });
+  if (!normalized.ok) {
+    throw Error('normalize');
+  }
+  const snapshot = normalized.value;
+  const plain = buildGraphFromSnapshot(snapshot);
+  const expanded = buildGraphFromSnapshot(snapshot, {}, (from, _to, _layer, addNode, _unit, _offset, ordinal) =>
+    ordinal === 0 ? [{ node: addNode(from.parent as Graph, 'mid', {}), outgoingEdgeSuffix: '--mid' }] : []
+  );
+  if (!plain.ok || !expanded.ok) {
+    throw Error('build');
+  }
+  const index = expanded.value.edgeIndex;
+  const recordKey = snapshot.relations.getRecordKey(0);
+  const hop = { kind: 'hop' as const, recordKey, unit: 0, ordinal: 0 };
+  expect(resolveHopPick(snapshot, index, 0)).toEqual(hop);
+  expect(resolveHopPick(snapshot, index, 1)).toEqual(hop);
+  expect(resolveHopPick(snapshot, index, 2)).toEqual({ ...hop, ordinal: 1 });
+  expect(index.resolveHop(hop)).toHaveLength(2);
+  expect(index.getOriginalHopOrdinal(2)).toBe(1);
+  const inspected = inspectGraphTooltip(
+    { snapshot, render: { ...expanded.value, features: [] } },
+    { object: { edgeRef: 1 } }
+  );
+  expect(inspected?.target.hop?.ordinal).toBe(0);
+  const rebound = rebindGraphTooltip({ snapshot, render: { ...plain.value, features: [] } }, inspected!.target);
+  expect(rebound?.edgeRef).toBe(0);
 });

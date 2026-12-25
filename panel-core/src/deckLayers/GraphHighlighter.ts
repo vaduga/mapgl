@@ -232,6 +232,30 @@ export class GraphHighlighter {
       .map((edgeIndex) => ({ ...edgeIndex, depth: 0 }));
   }
 
+  updateHop(edges: Edge[]) {
+    this.updateEdges([]);
+    if (!edges.length) {
+      return;
+    }
+    // Only the line selection narrows. Keep the logical route's endpoint nodes.
+    const route = this.edgeHighlights.get(getEdgeKey(edges[0]));
+    for (const key of route?.nodeKeys ?? []) {
+      this.connectedNodeIds.add(key);
+      this.connectedNodeDepths.set(key, 0);
+    }
+    for (const edge of edges) {
+      const item = this.mapping(edge);
+      if (item?.lineId !== undefined) {
+        this.connectedEdgeIndexes.push({
+          graphId: item.graphId ?? getEdgeGraphId(edge),
+          lineBatchIndex: item.lineBatchIndex,
+          lineId: item.lineId,
+          depth: 0,
+        });
+      }
+    }
+  }
+
   updateEdges(edges: Edge[]) {
     this.lastEdgeKey = null;
     this.lastSourceKey = null;
