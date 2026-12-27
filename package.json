@@ -87,7 +87,7 @@
     "@deck.gl/react": "9.4.2",
     "@emotion/css": "11.13.5",
     "@grafana/runtime": "13.4.1",
-    "@grafana/ui": "13.3.2",
+    "@grafana/ui": "13.4.1",
     "@vaduga/mapgl-core": "*",
     "@vaduga/mapgl-grafana-adapter": "*",
     "maplibre-gl": "^6.23.1",
