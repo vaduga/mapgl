@@ -18,6 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Use the package manager version declared by package.json. The build
+      # action installs dependencies with the npm binary available on PATH.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+      - name: Install project npm version
+        run: |
+          npm install --global npm@12.2.3
+          npm --version
+
       # Use Grafana's release action so the attestation is attached to the
       # exact ZIP that is uploaded as the release asset. Pin the action ref so
       # the catalog's provenance check sees the same supported build pipeline
@@ -26,4 +36,4 @@ jobs:
         with:
           policy_token: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
           attestation: true
-          node-version: '22'
+          node-version: '22.24.0'
