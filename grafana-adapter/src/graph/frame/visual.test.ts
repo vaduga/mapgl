@@ -591,3 +591,59 @@ describe('graph visual stage', () => {
     }
   });
 });
+
+it('normalizes percentage dimensions by original span endpoints and retains raw metrics', async () => {
+  const frame = testFrame('spans', {
+    source: ['A', 'A', 'B', 'C'],
+    target: ['["A","C","B"]', 'B', 'C', null],
+    edgeId: ['first', 'second', 'second', null],
+    latency: [10, 20, 900, 0],
+  });
+  const metric = frame.fields[3];
+  metric.config = {
+    color: { mode: FieldColorModeId.Thresholds },
+    thresholds: {
+      mode: ThresholdsMode.Percentage,
+      steps: [
+        { value: -Infinity, color: 'green' },
+        { value: 80, color: 'red' },
+      ],
+    },
+  };
+  const config = visualConfig({
+    normalizeEdgeMetricsPerSpan: true,
+    edgeStyle: { color: { field: 'latency', fixed: 'blue' }, size: { field: 'latency', min: 2, max: 10, fixed: 1 } },
+  });
+  const { state } = await visuals(frame, config);
+  expect(state.edgeUnits[1]?.style.size).toBe(10);
+  expect(state.edgeUnits[1]?.style.color).toEqual(toRGB4Array(theme.visualization.getColorByName('red')));
+  expect(state.edgeUnits[1]?.metrics.color).toBe(20);
+  const baseline = await visuals(frame, { ...config, normalizeEdgeMetricsPerSpan: false });
+  expect(baseline.state.edgeUnits[1]?.style.size).toBeLessThan(3);
+  expect(state.edgeUnits[2]?.style.size).toBe(baseline.state.edgeUnits[2]?.style.size);
+  metric.config.thresholds!.mode = ThresholdsMode.Absolute;
+  const absolute = await visuals(frame, config);
+  expect(absolute.state.edgeUnits[1]?.style.size).toBe(baseline.state.edgeUnits[1]?.style.size);
+});
+
+it('isolates opposite directions and normalizes width independently of absolute color', async () => {
+  const frame = testFrame('directions', {
+    source: ['A', 'A', 'A', 'B', 'B'],
+    target: ['B', 'B', 'B', 'A', 'A'],
+    edgeId: ['first', 'second', 'third', 'fourth', 'fifth'],
+    ms: [10, 15, 20, 900, 900],
+    severity: [0, 1, 2, 3, 4],
+  });
+  frame.fields[3].config.thresholds = { mode: ThresholdsMode.Percentage, steps: [] };
+  frame.fields[4].config.thresholds = { mode: ThresholdsMode.Absolute, steps: [] };
+  const config = visualConfig({
+    edgeStyle: { color: { field: 'severity', fixed: 'blue' }, size: { field: 'ms', min: 10, max: 2, fixed: 1 } },
+  });
+  const baseline = await visuals(frame, config);
+  const { state } = await visuals(frame, { ...config, normalizeEdgeMetricsPerSpan: true });
+  expect(state.edgeUnits.slice(0, 3).map((unit) => unit?.style.size)).toEqual([10, 6, 2]);
+  expect(state.edgeUnits[3]?.style.size).toBe(baseline.state.edgeUnits[3]?.style.size);
+  expect(state.edgeUnits.map((unit) => unit?.style.color)).toEqual(
+    baseline.state.edgeUnits.map((unit) => unit?.style.color)
+  );
+});

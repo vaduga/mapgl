@@ -104,9 +104,14 @@ export abstract class MapPanelRuntime<
   protected get layoutBasemap() {
     const basemap = this.normalizedOptions.basemap;
     const config = basemap?.config;
-    if (!config) {return basemap;}
+    if (!config) {
+      return basemap;
+    }
     const { layoutEngine, nodeCards, edgeRouting, layoutDirection, layerSeparation, nodeSeparation } = config;
-    return { ...basemap, config: { layoutEngine, nodeCards, edgeRouting, layoutDirection, layerSeparation, nodeSeparation } };
+    return {
+      ...basemap,
+      config: { layoutEngine, nodeCards, edgeRouting, layoutDirection, layerSeparation, nodeSeparation },
+    };
   }
 
   protected graphPipelineStages(): Partial<PanelControllerStages> {
@@ -356,8 +361,8 @@ export abstract class MapPanelRuntime<
 
     if (
       !dataAlreadyChanged &&
-      options.basemap?.type === 'blank' &&
-      options.basemap.config !== oldOptions.basemap?.config
+      (options.common.normalizeEdgeMetricsPerSpan !== oldOptions.common.normalizeEdgeMetricsPerSpan ||
+        (options.basemap?.type === 'blank' && options.basemap.config !== oldOptions.basemap?.config))
     ) {
       this.optionsRefresh.schedule();
     }
@@ -492,19 +497,27 @@ export abstract class MapPanelRuntime<
     }));
     let result: Awaited<ReturnType<GrafanaGraphPipeline['run']>>;
     try {
-      result = await this.graphPipeline.run(
-        this.configureGraphInput(
-          createMarkersLayersPipelineInput({
-            data,
-            layers: graphLayers,
-            theme: this.theme2,
-            isLogic: this.isLogic,
-            useMockData: this.useMockData,
-            layoutSignature: createGraphLayoutSignature(this.layoutBasemap),
-          }),
-          graphLayers
-        )
+      const input = this.configureGraphInput(
+        createMarkersLayersPipelineInput({
+          data,
+          layers: graphLayers,
+          theme: this.theme2,
+          isLogic: this.isLogic,
+          useMockData: this.useMockData,
+          layoutSignature: createGraphLayoutSignature(this.layoutBasemap),
+        }),
+        graphLayers
       );
+      result = await this.graphPipeline.run({
+        ...input,
+        layers: input.layers.map((layer) => ({
+          ...layer,
+          visualConfig: {
+            ...layer.visualConfig,
+            normalizeEdgeMetricsPerSpan: this.normalizedOptions.common.normalizeEdgeMetricsPerSpan,
+          },
+        })),
+      });
     } catch (error) {
       if (!isCurrent()) {
         return false;

@@ -225,6 +225,14 @@ export function createMapglPanelPlugin<
           description: 'Use meters in Geo view (scales with zoom)',
           defaultValue: false,
         })
+        .addBooleanSwitch({
+          category: ['Other'],
+          path: 'common.normalizeEdgeMetricsPerSpan',
+          name: 'Normalize edge metrics per span',
+          description:
+            'Scale percentage-based colors and widths across spans with the same source and destination in each layer.',
+          defaultValue: false,
+        })
         .addTextInput({
           category: ['Other'],
           path: 'common.focusNamespace',

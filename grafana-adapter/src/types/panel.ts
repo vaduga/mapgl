@@ -55,6 +55,7 @@ export interface Options {
     jitterPoints?: boolean;
     locLabelName?: string;
     isShowLegend?: boolean;
+    normalizeEdgeMetricsPerSpan?: boolean;
     isShowEdgeLegend?: boolean;
     isShowEdgeLabels?: boolean;
     focusNamespace?: string;

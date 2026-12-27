@@ -32,7 +32,7 @@ interface PreparedLayerVisuals {
   readonly ruleFields: readonly string[];
 }
 
-function rowFrame(input: LayerVisualInput, row: GraphRowRef): SourceView | undefined {
+function rowFrame(input: Pick<LayerVisualInput, 'sources'>, row: GraphRowRef): SourceView | undefined {
   return input.sources.find(
     (source) => source.index === row.sourceIndex && source.key === row.sourceKey && source.revision === row.revision
   );
@@ -226,9 +226,7 @@ function nodeVisual(
     featSource,
     graph: node.parent as Graph,
     locName: record.id,
-    tags: input.config.tags
-      ? normalizeTags(rowValue(frame, record.primaryRow.rowIndex, input.config.tags))
-      : undefined,
+    tags: input.config.tags ? normalizeTags(rowValue(frame, record.primaryRow.rowIndex, input.config.tags)) : undefined,
     ...(resolved.thresholdColor !== undefined && { thrColor: resolved.thresholdColor }),
     style,
     edgeStyle: {},
@@ -267,6 +265,7 @@ function edgeUnitVisual(
   input: LayerVisualInput,
   index: number,
   unitRef: number,
+  spanStyle: { color?: string; size?: number } | undefined,
   row: GraphRowRef,
   sourceKey: string,
   sourceId: string,
@@ -295,14 +294,14 @@ function edgeUnitVisual(
   });
   const group = resolvedGroup.group;
   const sourceStyle = resolvedNodeStyle(nodeChannels, row, resolvedGroup);
-  const colorName = dimensions.color?.get(row.rowIndex) ?? (dimensions.base.color as string);
+  const colorName = spanStyle?.color ?? dimensions.color?.get(row.rowIndex) ?? (dimensions.base.color as string);
   const edgeMetricField = dimensions.colorKey;
   const nodeMetricField = nodeChannels.colorKey;
   const style: GraphResolvedVisualStyle = {
     ...baseStyle(dimensions),
     color: toRGB4Array(colorName),
     ...(edgeMetricField && edgeMetricField === nodeMetricField && { group }),
-    ...(dimensions.size && { size: dimensions.size.get(row.rowIndex) }),
+    ...(dimensions.size && { size: spanStyle?.size ?? dimensions.size.get(row.rowIndex) }),
     ...(dimensions.text && { text: dimensions.text.get(row.rowIndex) }),
     ...(group.width !== undefined && { size: group.width }),
     ...(group.isDashed !== undefined && { isDashed: group.isDashed }),
@@ -408,6 +407,7 @@ export function resolveGraphVisuals(input: GraphVisualInput): GraphStageResult<G
   const edgeUnits: Array<GraphEdgeUnitVisualRecord | undefined> = Array.from({
     length: input.snapshot.relations.unitCount,
   });
+  const styles = configs.some((config) => config.normalizeEdgeMetricsPerSpan) ? spanStyles(input) : undefined;
   const edgePrimaryUnitRefs = new Uint32Array(input.snapshot.relations.recordCount).fill(PACKED_INVALID_REF);
   for (let index = 0; index < input.snapshot.relations.recordCount; index++) {
     const unitStart = input.snapshot.relations.getRecordUnitStart(index);
@@ -421,12 +421,16 @@ export function resolveGraphVisuals(input: GraphVisualInput): GraphStageResult<G
       const nodeMetric = layer.input.config.node(row.sourceIndex).colorKey;
       const edgeMetric = layer.input.config.edge(row.sourceIndex).colorKey;
       const previous = patch?.previous.edgeUnits[unitRef];
-      const eligible = !patch || (Boolean(nodeMetric) && nodeMetric === edgeMetric && updated(row, nodeMetric));
+      const override = styles?.get(unitRef);
+      // A new extreme can rescale peers whose own values did not change.
+      const eligible =
+        !patch || Boolean(override) || (Boolean(nodeMetric) && nodeMetric === edgeMetric && updated(row, nodeMetric));
       let visual = eligible
         ? edgeUnitVisual(
             layer.input,
             index,
             unitRef,
+            override,
             row,
             source?.key ?? '',
             source?.id ?? '',
@@ -510,4 +514,57 @@ export function resolveGraphVisuals(input: GraphVisualInput): GraphStageResult<G
     diagnostics: input.snapshot.diagnostics,
     empty: input.snapshot.nodes.length === 0,
   });
+}
+
+// A unit represents one row, even when its route crosses intermediate nodes.
+function spanStyles(input: GraphVisualInput) {
+  const { relations } = input.snapshot;
+  const ranges = new Map<string, { min: number; max: number }>();
+  const styles = new Map<number, { color?: string; size?: number }>();
+  for (const collect of [true, false]) {
+    for (let unit = 0; unit < relations.unitCount; unit++) {
+      const row = relations.getUnitRow(unit);
+      const layer = row.layerIndex ?? 0;
+      const channels = input.configs[layer].edge(row.sourceIndex);
+      if (!channels.spanColor && !channels.spanWidth) {
+        continue;
+      }
+      const frame = rowFrame(input, row);
+      if (!frame) {
+        continue;
+      }
+      const target = relations.getRouteToken(
+        relations.getUnitRouteStart(unit) + relations.getUnitRouteLength(unit) - 1
+      );
+      const pair = `${layer}:${relations.getUnitSourceNodeRef(unit)}:${target}:`;
+      const fraction = (field: string) => {
+        const value = frame.value(field, row.rowIndex);
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          return;
+        }
+        const key = pair + field;
+        const range = ranges.get(key);
+        if (collect) {
+          if (!range) {
+            ranges.set(key, { min: value, max: value });
+          } else {
+            range.min = Math.min(value, range.min);
+            range.max = Math.max(value, range.max);
+          }
+        } else if (range && range.min < range.max) {
+          return (value - range.min) / (range.max - range.min);
+        }
+        return undefined;
+      };
+      const color = channels.spanColor && fraction(channels.colorKey!);
+      const size = channels.spanWidth && fraction(channels.spanWidth.field);
+      if (!collect) {
+        styles.set(unit, {
+          color: color === undefined ? undefined : channels.spanColor!(color),
+          size: size === undefined ? undefined : channels.spanWidth!.get(size),
+        });
+      }
+    }
+  }
+  return styles;
 }

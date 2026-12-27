@@ -94,10 +94,21 @@ function compileStyle(
   frame: DataFrame,
   theme: GrafanaTheme2,
   sourceIndex: number,
-  revision: string
+  revision: string,
+  normalize = false
 ): GraphStyleChannels {
   const state = resolveStyleConfigState(style, theme);
   const dimensions = getStyleDimension(frame, state, theme);
+  const colorField = dimensions.color?.field;
+  const sizeField = dimensions.size?.field;
+  const scale =
+    normalize && style.color?.field && colorField?.config.thresholds?.mode === ThresholdsMode.Percentage
+      ? getScaleCalculator({ ...colorField, state: undefined, config: { ...colorField.config, min: 0, max: 1 } }, theme)
+      : undefined;
+  const width =
+    normalize && style.size?.field && sizeField?.config.thresholds?.mode === ThresholdsMode.Percentage
+      ? style.size
+      : undefined;
   const arcs = style.arcs?.map((arc) => getStyleDimension(frame, state, theme, { color: arc }).color);
   const thresholds = style.color?.thresholds as ThresholdsConfig | undefined;
   const colorLegend = (thresholds ?? dimensions.color?.field?.config.thresholds)?.steps.map((step) => ({
@@ -114,6 +125,11 @@ function compileStyle(
     scope: { revision, sourceIndex, sourceKey: frame.refId ?? frame.name ?? `source-${sourceIndex}` },
     base: Object.freeze({ ...state.base }),
     colorKey: style.color?.field,
+    spanColor: scale && ((fraction: number) => scale(fraction).color),
+    spanWidth: width && {
+      field: width.field!,
+      get: (fraction: number) => width.min + fraction * (width.max - width.min),
+    },
     capacityKey: style.capacity?.field,
     isFixed: !style.color?.field && Boolean(style.color?.fixed),
     color: dimensions.color && { get: (rowIndex: number) => dimensions.color!.get(rowIndex) },
@@ -170,13 +186,14 @@ export function compileGraphVisualConfig(
   theme: GrafanaTheme2,
   revision: string
 ): GraphVisualConfig {
-  const compile = (style: StyleConfig) => {
-    const channels = frames.map((frame, index) => compileStyle(style, frame, theme, index, revision));
+  const compile = (style: StyleConfig, normalize = false) => {
+    const channels = frames.map((frame, index) => compileStyle(style, frame, theme, index, revision, normalize));
     return (sourceIndex: number) => channels[sourceIndex];
   };
-  const edge = compile(config.edgeStyle);
+  const edge = compile(config.edgeStyle, config.normalizeEdgeMetricsPerSpan);
   const resolveColor = (color: string) => theme.visualization.getColorByName(color);
   return Object.freeze({
+    normalizeEdgeMetricsPerSpan: config.normalizeEdgeMetricsPerSpan,
     layerName: config.layerName,
     layerIndex: config.layerIndex,
     locationField: config.locationField,

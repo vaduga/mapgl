@@ -189,6 +189,8 @@ export interface GraphStyleChannels {
 
   readonly base: StyleConfigValues;
   readonly colorKey?: string;
+  readonly spanColor?: (fraction: number) => string;
+  readonly spanWidth?: { field: string; get(fraction: number): number };
   readonly capacityKey?: string;
   readonly isFixed: boolean;
   readonly color?: { get(rowIndex: number): string };
@@ -202,6 +204,7 @@ export interface GraphStyleChannels {
 }
 
 export interface GraphVisualConfig {
+  readonly normalizeEdgeMetricsPerSpan?: boolean;
   readonly layerName: string;
   readonly layerIndex?: number;
   readonly locationField: string;

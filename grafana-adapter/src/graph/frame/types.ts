@@ -49,6 +49,7 @@ export interface GraphNormalizationLayer {
 }
 
 export interface GrafanaGraphVisualConfig {
+  readonly normalizeEdgeMetricsPerSpan?: boolean;
   readonly layerName: string;
   readonly layerIndex?: number;
   readonly locationField: string;
