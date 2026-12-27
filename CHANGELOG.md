@@ -1,12 +1,9 @@
 # Changelog Mapgl
 
-## 2.13.8
-- build nested namespaces by selecting fields in outermost to innermost order. Single field option with layers separator remains.
-
-## 2.13.7
+## 2.13.81
+- feat(subgraphs): config namespace levels by picking several fields in outermost to innermost order.  
+  Example: data layer config in "Mapgl Server racks" dashboard.
 - combine widgets: LayerSwitcher with NodeSearch; Compass with Fullscreen.
-
-## 2.13.6
 - fix(Grafana Pages): unlock SVG icons render without a fetch(data:) call prohibited by Pages CSP.
 - fix(ResourcePicker): restore bundled SVG previews. Show complete icon names.
 - fix(labels): calculate label positions relative to full path in each row, across all hops and namespaces.
