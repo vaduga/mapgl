@@ -18,6 +18,7 @@ import type { VisLayers } from '../store/VisLayers';
 import type { SelectedIndexes } from '../store/PointStore';
 import { colTypes, type GraphBiFeatCol, type LayerDragShift } from '../types';
 import { BBOX_OUTLINE_WIDTH } from '../types/defaults';
+import { getDimmedGraphLayers } from '../deckLayers/focus-layers';
 import { isVisible, toRGB4Array } from '../deckLayers/utils';
 import {
   NodesGeojsonLayer,
@@ -65,6 +66,8 @@ export interface RenderPresentation {
   /** Nodes drawn as cards holding their label (the layout sized them so). */
   readonly nodeCards?: boolean;
   readonly labelsInNodes?: boolean;
+  /** Scoped node keys to emphasize independently of edge styling. */
+  readonly focusedNodeKeys?: Set<string>;
   readonly bounds?: boolean;
   readonly boundLabels?: boolean;
   readonly showAnnotations?: boolean;
@@ -531,9 +534,9 @@ export function buildPrimaryLayers(
     showGraph && isVisible(input.visibility, { index: null, name: colTypes.Edges, group: colTypes.Edges });
   const primaryData = preparePrimaryGeometryData(input, prepared, edgeOffsetStrategies, visible);
   const bundle: RenderLayerBundle = { nodes: [], bounds: [], edges: [], baseEdges: [], labels: [] };
-  const nodes: RenderLayer[] = [],
-    labels: RenderLayer[] = [],
-    edges: RenderLayer[] = [],
+  let nodes: RenderLayer[] = [];
+  let labels: RenderLayer[] = [];
+  const edges: RenderLayer[] = [],
     baseEdges: RenderLayer[] = [],
     bounds: RenderLayer[] = [];
   for (const biCol of prepared.collections) {
@@ -569,6 +572,10 @@ export function buildPrimaryLayers(
         })
       );
     }
+  }
+  if (p.focusedNodeKeys) {
+    nodes = getDimmedGraphLayers(nodes, p.focusedNodeKeys);
+    labels = getDimmedGraphLayers(labels, p.focusedNodeKeys);
   }
   const extra = factories.additionalLayers?.(input, prepared, common, positionState, visible);
   if (extra) {
