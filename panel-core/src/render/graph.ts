@@ -319,6 +319,7 @@ export interface PrimaryLayerProps {
 
 export type LayerFactoryResult = RenderLayer | readonly RenderLayer[] | null | undefined;
 export interface PrimaryFactories {
+  readonly onBoundLabelClick?: (namespaceId: string) => void;
   readonly additionalLayers?: (
     input: CapturedRenderInput,
     prepared: PreparedGraphRender,
@@ -660,12 +661,31 @@ export function buildPrimaryLayers(
       const data = prepared.bounds.features.map((feature) => {
         const [[minX, minY], [maxX], [, maxY]] = feature.geometry.coordinates[0];
         return {
+          namespaceId: feature.properties.id,
           text: namespaceTitle(feature.properties.id),
           coordinates: [Math.min(minX, maxX) + 8, Math.max(minY, maxY) - 6],
           color: boxStyle(isFocusBox(feature), p).title,
         };
       });
-      bounds.push(LineTextLayer({ ...common, id: '-labels', data, visible: true, type: 'bbox' }));
+      const headings: RenderLayer = LineTextLayer({ ...common, id: '-labels', data, visible: true, type: 'bbox' });
+      const activate = p.pickable !== false && factories.onBoundLabelClick;
+      bounds.push(
+        activate
+          ? headings.clone({
+              pickable: true,
+              background: true,
+              backgroundPadding: [3, 2],
+              getBackgroundColor: [0, 0, 0, 1],
+              autoHighlight: true,
+              highlightColor: [100, 160, 240, 65],
+              onClick: ({ object }: PickingInfo) => {
+                if (!object) return false;
+                activate(object.namespaceId);
+                return true;
+              },
+            })
+          : headings
+      );
     }
   }
   return {
