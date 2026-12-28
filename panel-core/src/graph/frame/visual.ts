@@ -418,13 +418,11 @@ export function resolveGraphVisuals(input: GraphVisualInput): GraphStageResult<G
       const row = input.snapshot.relations.getUnitRow(unitRef);
       const source = input.snapshot.nodes[input.snapshot.relations.getUnitSourceNodeRef(unitRef)];
       const layer = getLayer(row);
-      const nodeMetric = layer.input.config.node(row.sourceIndex).colorKey;
       const edgeMetric = layer.input.config.edge(row.sourceIndex).colorKey;
       const previous = patch?.previous.edgeUnits[unitRef];
       const override = styles?.get(unitRef);
       // A new extreme can rescale peers whose own values did not change.
-      const eligible =
-        !patch || Boolean(override) || (Boolean(nodeMetric) && nodeMetric === edgeMetric && updated(row, nodeMetric));
+      const eligible = !patch || Boolean(override) || (Boolean(edgeMetric) && updated(row, edgeMetric));
       let visual = eligible
         ? edgeUnitVisual(
             layer.input,
