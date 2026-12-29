@@ -287,6 +287,17 @@ export class GraphHighlighter {
       .map((edgeIndex) => ({ ...edgeIndex, depth: 0 }));
   }
 
+  /** Resolve every matching namespace without changing the current selection. */
+  getScopedNodeKeys(ids: Iterable<string>): Set<string> {
+    const keys = new Set<string>();
+    for (const id of ids) {
+      for (const key of this.nodeKeysById.get(id) ?? []) {
+        keys.add(key);
+      }
+    }
+    return keys;
+  }
+
   getConnectedNodeIds(): Set<string> {
     return this.connectedNodeIds;
   }
